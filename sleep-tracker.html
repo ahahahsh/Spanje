@@ -170,8 +170,8 @@
   #kpis > :nth-child(3), #row-progress { --fd: 6.2s; }
   .wait, .wait *, .wait *::before, .wait *::after { animation: none !important; }
   .wait { opacity: 0 !important; }
-  .card.fade-up { position: relative; transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    transition: background-color .8s ease, border-color .4s ease, transform .35s ease-out, box-shadow .4s ease, scale .45s cubic-bezier(.34,1.56,.64,1); }
+  .card.fade-up { position: relative; transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--es, 1)); opacity: var(--eo, 1);
+    transition: background-color .8s ease, border-color .4s ease, transform .35s ease-out, box-shadow .4s ease, opacity .25s ease-out, scale .45s cubic-bezier(.34,1.56,.64,1); }
   .card.fade-up::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .45s ease;
     background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--accent-rgb) / .15), transparent 70%); }
   @media (hover: hover) {
@@ -213,7 +213,7 @@
   @keyframes breathRing { 0% { transform: scale(.9); opacity: 0; } 15% { opacity: .55; } 100% { transform: scale(6); opacity: 0; } }
 
   /* Battery: whatever is off screen, or covered by a full-page screen, stands still */
-  .off, .off *, .off::before, .off::after, .off *::before, .off *::after,
+  #to-top:not(.show) *, .off, .off *, .off::before, .off::after, .off *::before, .off *::after,
   body.covered::before, body.covered::after, body.covered > .relative *, body.covered > .relative *::before, body.covered > .relative *::after { animation-play-state: paused !important; }
 
   /* Small parts inside a card arrive one after another (--i = position) */
@@ -288,7 +288,68 @@
   #wd-steps > :nth-child(2), #ns-steps > :nth-child(2) { animation-delay: .1s; }
   #wd-steps > :nth-child(3), #ns-steps > :nth-child(3) { animation-delay: .2s; }
   .modal .panel { transform: translateY(40px) scale(.92); transition: transform .5s cubic-bezier(.34,1.4,.64,1); }
-  @media (max-width: 640px) { .modal .panel { transform: translateY(75vh) scale(.94); } }   /* on the phone dialogs fly up from below */
+  /* Dialogs grow out of the spot that was tapped and shrink back into it (--tx/--ty are set by Fx.from) */
+  .modal { transition-duration: .3s; }
+  .modal .panel { transform: translate(var(--tx, 0px), var(--ty, 60vh)) scale(.12); }
+  .modal.open #nm-summary .overflow-hidden > i { transform-origin: left; animation: barGrow .8s cubic-bezier(.16,1,.3,1) .35s backwards; }
+
+  /* ── Fx: more touch, scroll and ambient movement (script section 8c) ── */
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 70; pointer-events: none; display: none; }
+  .breathe { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+  /* Scroll inertia: --sv is the scroll speed (−7…7), so small parts lag behind the card and spring back */
+  #pg-grid > .kid { translate: 0 calc(var(--sv, 0) * var(--lag, 1.3) * 1px); transition: translate .6s cubic-bezier(.34,1.5,.64,1); }
+  #pg-grid > .kid:nth-child(even) { --lag: 3.2; }
+  #sk-chain > .kid > div { rotate: calc(var(--sv, 0) * 7deg); transition: rotate .7s cubic-bezier(.34,1.5,.64,1); }
+  .breathe > svg { rotate: calc(var(--sv, 0) * 4deg); transition: rotate .8s cubic-bezier(.34,1.5,.64,1); }
+  .card .gap-x-4 i.rounded-sm { rotate: calc(var(--sv, 0) * 20deg); transition: rotate .7s cubic-bezier(.34,1.5,.64,1); }
+
+  /* Text that arrives word by word */
+  .wd { display: inline-block; animation: wordIn .5s cubic-bezier(.16,1,.3,1) calc(var(--i, 0) * 38ms) backwards; }
+  .rv-hide:not(.rv-in) .wd { animation: none; }
+  @keyframes wordIn { from { opacity: 0; transform: translateY(9px) rotate(3deg); } }
+
+  /* Light glides over titles; pills, badges and the star shimmer */
+  .settled h2 { background: linear-gradient(100deg, currentColor 43%, rgb(var(--accent-rgb)) 50%, currentColor 57%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: titleShine 9s ease-in-out 1s infinite; }
+  @keyframes titleShine { 0%, 60% { background-position: 100% 0; } 85%, 100% { background-position: 0 0; } }
+  .tier { position: relative; overflow: hidden; }
+  .tier::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255,255,255,.35) 50%, transparent 65%); transform: translateX(-110%); animation: shimmer 5s ease-in-out 1s infinite; }
+  .tier > i { animation: pulse 1.8s ease-in-out infinite; }
+  .pill { animation: pillBeat 2.8s ease-in-out infinite; }
+  @keyframes pillBeat { 0%, 60%, 100% { scale: 1; } 70% { scale: 1.12; } 80% { scale: .97; } 88% { scale: 1.05; } }
+  .star { display: inline-block; animation: starTurn 5s cubic-bezier(.5,0,.3,1) infinite; }
+  @keyframes starTurn { 0%, 55% { rotate: 0deg; scale: 1; } 75% { scale: 1.5; } 100% { rotate: 144deg; scale: 1; } }
+  .night-row span[title="Sleep score"] { animation: badgeWave 5s ease-in-out calc(var(--i, 0) * .16s) infinite; }
+  @keyframes badgeWave { 0%, 14%, 100% { scale: 1; } 7% { scale: 1.16; } }
+  .breathe::before { content: ''; position: absolute; inset: 14%; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgb(var(--accent-rgb) / .38), transparent); animation: innerGlow 3.6s ease-in-out infinite alternate; }
+  @keyframes innerGlow { from { opacity: .25; transform: scale(.8); } to { opacity: 1; transform: scale(1.15); } }
+  #coach > div:first-child { position: relative; }
+  #coach > div:first-child::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid rgb(var(--accent-rgb)); animation: ripple 3.2s ease-out infinite; }
+  .breathe.charge { animation: chargeUp 1.4s cubic-bezier(.4,0,.6,1) forwards; }
+  @keyframes chargeUp { to { scale: .84; filter: brightness(1.6); } }
+
+  /* A little moon travels along the wind-down bar */
+  #wd-moon { position: absolute; top: 50%; left: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--card-rgb)); color: #F8FAFC; box-shadow: 0 0 14px rgb(var(--accent-rgb) / .8); transition: left 1s linear; }
+  #wd-moon svg { animation: moonRock 3s ease-in-out infinite alternate; }
+
+  /* Moons can be picked up; the one on the night screen snores */
+  .moon { touch-action: none; }
+  .moon.held { position: relative; z-index: 30; animation-play-state: paused; }
+  .zz { position: absolute; left: 70%; top: -4px; font-size: 13px; font-style: normal; font-weight: 700; color: rgb(var(--accent-rgb)); opacity: 0; pointer-events: none; animation: snore 6s ease-out infinite; }
+  .zz:nth-of-type(2) { animation-delay: 2s; } .zz:nth-of-type(3) { animation-delay: 4s; }
+  @keyframes snore { 0% { opacity: 0; transform: translate(0, 0) scale(.6) rotate(-10deg); } 20% { opacity: .85; } 100% { opacity: 0; transform: translate(38px, -64px) scale(1.9) rotate(16deg); } }
+  #ns-steps .border-line { animation: stepGlow 4.5s ease-in-out infinite alternate; }
+  @keyframes stepGlow { to { box-shadow: 0 0 26px -6px rgb(var(--accent-rgb) / .8); } }
+  .foot-moon { width: 26px; margin: 0 auto 8px; color: rgb(var(--accent-rgb)); animation: bob 3.4s ease-in-out infinite alternate; }
+
+  /* Back to top: shown for a moment while scrolling up; its ring shows how far down the page you are */
+  #to-top { position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 30; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; color: #F8FAFC;
+    background: rgb(var(--card-rgb) / .94); box-shadow: 0 8px 26px -6px var(--accent-shadow), 0 0 0 1px var(--border); opacity: 0; visibility: hidden; transform: translateY(80px) rotate(120deg) scale(.5); transition: transform .6s cubic-bezier(.34,1.5,.64,1), opacity .3s ease, visibility 0s .6s; }
+  #to-top:focus:not(:focus-visible) { outline: none; }
+  #to-top.show { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  #to-top.fly { transform: translateY(-110vh) scale(.6); opacity: 0; transition: transform .8s cubic-bezier(.5,0,.8,.4), opacity .3s ease .5s, visibility 0s .8s; }
+  #to-top .ring { position: absolute; inset: 0; transform: rotate(-90deg); }
+  #to-top .up { animation: bob 1.6s ease-in-out infinite alternate; }
   .modal.open .panel > * { animation: fadeUp .5s cubic-bezier(.2,.8,.2,1) backwards; }
   .modal.open .panel > :nth-child(2) { animation-delay: .06s; }
   .modal.open .panel > :nth-child(3) { animation-delay: .12s; }
@@ -308,6 +369,7 @@
   <div class="min-h-full max-w-md mx-auto px-6 py-10 flex flex-col justify-center text-center">
     <div class="moon w-12 h-12 mx-auto rounded-2xl bg-accent/15 border border-accent/30 grid place-items-center mb-6">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="rgb(var(--accent-rgb))"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+      <i class="zz" aria-hidden="true">z</i><i class="zz" aria-hidden="true">z</i><i class="zz" aria-hidden="true">z</i>
     </div>
     <p id="ns-label" class="text-xs uppercase tracking-[.2em] text-muted font-semibold"></p>
     <p id="ns-big" class="text-6xl sm:text-7xl font-bold tracking-tight mt-3"></p>
@@ -335,6 +397,12 @@
 
 <!-- Moving night sky behind everything (drawn by Motion) -->
 <canvas id="sky" aria-hidden="true"></canvas>
+<!-- Stardust, rings and confetti in front of everything (drawn by Fx, hidden while nothing is flying) -->
+<canvas id="fx" aria-hidden="true"></canvas>
+<button id="to-top" aria-label="Back to top">
+  <svg class="ring" viewBox="0 0 50 50" fill="none" stroke-width="2.5"><circle cx="25" cy="25" r="23" stroke="rgba(148,163,184,.15)"/><circle id="to-top-arc" cx="25" cy="25" r="23" stroke="rgb(var(--accent-rgb))" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="144.5"/></svg>
+  <svg class="up" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>
+</button>
 
 <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-16">
 
@@ -417,8 +485,11 @@
       <p id="wd-label" class="text-xs uppercase tracking-wider text-muted font-medium">—</p>
       <p id="wd-count" class="text-4xl sm:text-5xl font-bold tracking-tight mt-1 mb-1">—</p>
       <p id="wd-hint" class="text-sm text-muted min-h-[2.5rem]"></p>
-      <div class="h-1.5 rounded-full bg-white/5 overflow-hidden my-4">
-        <div id="wd-bar" class="h-full rounded-full bg-accent transition-all duration-1000" style="width:0%"></div>
+      <div class="relative my-4">
+        <div class="h-1.5 rounded-full bg-white/5 overflow-hidden">
+          <div id="wd-bar" class="h-full rounded-full bg-accent transition-all duration-1000" style="width:0%"></div>
+        </div>
+        <span id="wd-moon" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg></span>
       </div>
       <ul id="wd-steps" class="space-y-2 mt-auto"></ul>
     </div>
@@ -502,6 +573,7 @@
   </section>
 
   <footer class="text-center text-xs text-muted/70 mt-8">
+    <svg class="foot-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
     Stored only in this browser · nothing leaves your device
   </footer>
 </div>
@@ -2363,9 +2435,10 @@ function showReveal(ns, last) {
   const show = (...sel) => sel.forEach(s => $(s)?.classList.add('rv-in'));
   at(80, () => show('#rv-date'));
   at(350, () => show('#rv-icon'));
+  if (v === 'check') at(800, () => Fx.pop(icon, hex));
   at(900, () => { show('#rv-score', '#rv-label'); countUp(scoreEl, sc.total); });
   at(2000, () => show('#rv-streak'));
-  at(2500, () => { show('#rv-to'); if (mile) { show('#rv-mile'); burst(hex); } });
+  at(2500, () => { show('#rv-to'); if (mile) { show('#rv-mile'); burst(hex); Fx.confetti(); } });
   at(3000, () => show('#rv-line', '#rv-action', '#rv-close'));
   if (calm) scoreEl.textContent = sc.total;
 }
@@ -2451,7 +2524,7 @@ function renderHero() {
   $('#score-card').innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
       <div><h2 class="text-base font-semibold">Sleep Score</h2><p class="text-xs text-muted mt-0.5">${fmtDateLong(last.date)}</p></div>
-      <span class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold border" style="color:${tierHex};border-color:${tierHex}55;background:${tierHex}1A">
+      <span class="tier inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold border" style="color:${tierHex};border-color:${tierHex}55;background:${tierHex}1A">
         <i class="w-1.5 h-1.5 rounded-full" style="background:${tierHex}"></i>${tierName} tier</span>
     </div>
     <div class="grid md:grid-cols-[auto_1fr] gap-6 md:gap-10 items-center">
@@ -2477,7 +2550,7 @@ function renderHero() {
         : `<p class="text-xs ${delta > 0 ? 'text-sage' : 'text-warn'}">${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)} vs your 7-day average (${avgR})</p>`}
     </div>
     <div class="flex items-center gap-3 mt-6 rounded-2xl bg-obsidian/60 border border-line px-4 py-3">
-      <span class="shrink-0 min-w-[3.25rem] text-center rounded-lg px-2 py-1 text-sm font-bold" style="background:${pHex}22;color:${pHex}">${pNum}</span>
+      <span class="pill shrink-0 min-w-[3.25rem] text-center rounded-lg px-2 py-1 text-sm font-bold" style="background:${pHex}22;color:${pHex}">${pNum}</span>
       <p class="text-sm text-slate-300 leading-snug">${pText}</p>
     </div>`;
   if (animate) { ui.scoreShown = last.date + ':' + sc.total; countUp($('#score-num'), sc.total); }
@@ -2513,7 +2586,7 @@ function renderHero() {
   // Identity: shown while 8 of the last 10 nights were on time
   const idT = identityText(identityStats(ns, ns.length - 1)), idS = identityStats(ns, ns.length - 1);
   const identity = idT ? `<div class="mt-4 inline-flex items-center gap-2 rounded-full border border-sage/30 bg-sage/10 px-3 py-1.5 text-xs">
-      <span class="text-sage">★</span><span class="text-slate-200 font-medium">${idT.charAt(0).toUpperCase() + idT.slice(1)}</span><span class="text-muted">· ${idS.k} of your last 10 nights</span></div>` : '';
+      <span class="star text-sage">★</span><span class="text-slate-200 font-medium">${idT.charAt(0).toUpperCase() + idT.slice(1)}</span><span class="text-muted">· ${idS.k} of your last 10 nights</span></div>` : '';
   const recordText = m.streak > 0 && m.streak >= m.best ? 'Your record' : `Record ${m.best} night${m.best === 1 ? '' : 's'}`;
 
   $('#streak-card').innerHTML = `
@@ -2701,6 +2774,17 @@ const livePulse = {
     }
   }
 };
+/** Plugin: bars swell under the finger, like a lens sliding over the chart (Fx sets chart.$lens). Heights and lines never change. */
+const barLens = {
+  id: 'barLens',
+  beforeDatasetsDraw(chart) {
+    const L = chart.$lens; if (!L) return;
+    L.amt += ((L.on ? 1 : 0) - L.amt) * .3; L.cx += (L.x - L.cx) * .45;
+    if (!L.on && L.amt < .02) { chart.$lens = null; return; }
+    L.saved = chart.getDatasetMeta(0).data.map(b => { const w = b.width; if (w) b.width = w * (1 + .5 * L.amt * Math.exp(-(((b.x - L.cx) / 24) ** 2))); return [b, w]; });
+  },
+  afterDatasetsDraw(chart) { const L = chart.$lens; if (L && L.saved) { L.saved.forEach(([b, w]) => { if (w) b.width = w; }); L.saved = null; } }
+};
 /** Bars and points arrive left to right instead of all at once. */
 const chartEntrance = count => ({ duration: 900, easing: 'easeOutQuart', delay: c => (c.type === 'data' && c.mode === 'default' ? c.dataIndex * (650 / Math.max(1, count)) : 0) });
 
@@ -2753,7 +2837,7 @@ function renderCharts() {
       return [`Bed ${fmtTime(n.bed)} (${dev(d.bed)})`, `Wake ${fmtTime(n.wake)} (${dev(d.wake)})`, `Asleep ${fmtDur(n.asleepMin)} · score ${sleepScore(n).total}`, checkLine(n)]; }
   };
   charts.timeline = new Chart($('#chart-timeline'), {
-    type: 'bar', plugins: [livePulse, targetLines],
+    type: 'bar', plugins: [barLens, livePulse, targetLines],
     data: { labels, datasets: [{ data: windows, backgroundColor: ns.map(n => nightRgba(n, goalHit(n))),
       hoverBackgroundColor: ns.map(n => nightHex(n, goalHit(n))), borderRadius: 6, borderSkipped: false, maxBarThickness: thick }] },
     options: o1
@@ -2773,7 +2857,7 @@ function renderCharts() {
       return lines; }
   };
   charts.duration = new Chart($('#chart-duration'), {
-    type: 'bar', plugins: [livePulse, targetLines],
+    type: 'bar', plugins: [barLens, livePulse, targetLines],
     data: { labels, datasets: [{ data: hours, backgroundColor: ns.map(n => nightRgba(n, goalHit(n))),
       hoverBackgroundColor: ns.map(n => nightHex(n, goalHit(n))), borderRadius: 6, maxBarThickness: thick + 6 }] },
     options: o2
@@ -2910,7 +2994,7 @@ function tickWindDown() {
   Motion.roll($('#wd-count'), count);
   $('#wd-count').style.color = phase === 0 ? '#F8FAFC' : color;
   $('#wd-hint').textContent = hint;
-  $('#wd-bar').style.width = clamp(frac * 100, 0, 100) + '%';
+  $('#wd-bar').style.width = $('#wd-moon').style.left = clamp(frac * 100, 0, 100) + '%';
   $('#wd-bar').style.background = color;
 
   const steps = [['Dim lights, screens away', dim, now >= dim], ['In bed', bed, now >= bed], [`Wake up · ${fmtDur(goalNow()).replace(' 00m', '')} asleep`, wake, false]];
@@ -2953,6 +3037,7 @@ const Motion = (() => {
     });
   }
 
+  M.count = countIn;
   const host = card => card.closest('#kpis') || card;                    // the KPI cards are rebuilt, so their section remembers
   function play(card) {
     const h = host(card); h.classList.remove('settled'); card.classList.remove('wait');
@@ -3052,7 +3137,7 @@ const Motion = (() => {
 
   function sky() {
     const cv = $('#sky'), g = cv.getContext('2d'); if (!g) return;
-    let W = 0, H = 0, stars = [], shoots = [], nextShoot = 2500, vel = 0, lastY = scrollY, lean = 0, mx = 0, my = 0, px = 0, py = 0, last = 0, rgb = '99,102,241';
+    let W = 0, H = 0, stars = [], shoots = [], nextShoot = 2500, vel = 0, lastY = scrollY, lean = 0, edgeAt = 0, mx = 0, my = 0, px = 0, py = 0, last = 0, rgb = '99,102,241';
     tint = () => { rgb = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim().split(/\s+/).join(',') || rgb; };
     const size = () => {
       const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight, newW = w !== W;
@@ -3068,16 +3153,21 @@ const Motion = (() => {
     const leanCards = () => {
       const want = Math.abs(vel) < .4 ? 0 : clamp(vel * .2, -7, 7); if (want === lean || (want && Math.abs(want - lean) < .35)) return; lean = want;
       onScreen.forEach(c => { if (!c.isConnected) { onScreen.delete(c); return; }
-        const max = Math.min(7, 2000 / Math.max(300, c.offsetHeight)); c.style.setProperty('--rx', clamp(want, -max, max).toFixed(2) + 'deg'); });
+        const max = Math.min(7, 2000 / Math.max(300, c.offsetHeight)); c.style.setProperty('--rx', clamp(want, -max, max).toFixed(2) + 'deg'); c.style.setProperty('--sv', want.toFixed(2)); });
     };
+    /** A card that slides out at the top or in at the bottom of the screen fades and shrinks a little (tall cards only fade). */
+    const edges = () => [...onScreen].map(c => [c, c.getBoundingClientRect(), c.offsetHeight]).forEach(([c, r, h]) => {
+      const e = clamp(Math.min(r.bottom, innerHeight - r.top) / 150, 0, 1), key = e.toFixed(2); if (c.edge === key || !h) return; c.edge = key;
+      c.style.setProperty('--eo', (.35 + .65 * e).toFixed(3)); if (h < 760) c.style.setProperty('--es', (.9 + .1 * e).toFixed(3)); });
     const frame = now => {
       requestAnimationFrame(frame);
       const z = overlay();
       const moving = Math.abs(vel) > .4 || scrollY !== lastY;
       if (document.hidden || now - last < (z ? 60 : moving || shoots.length ? 12 : 32)) return;   // about 30 fps at rest, full speed while scrolling, half on the night screen
       const dt = clamp((now - last) / 16.7, .5, 6); last = now; const t = now / 1000;
-      vel += (clamp((scrollY - lastY) / dt, -90, 90) - vel) * .28; if (Math.abs(vel) < .05) vel = 0; lastY = scrollY;
-      if (touch) leanCards();
+      vel += (clamp((scrollY - lastY) / dt, -90, 90) - vel) * .28; if (Math.abs(vel) < .05) vel = 0;
+      const scrolled = scrollY !== lastY; lastY = scrollY;
+      if (touch) { leanCards(); if (scrolled || now - edgeAt > 300) { edgeAt = now; edges(); } }   // also at rest: after a jump or a re-render a card must not stay dim
       px += (mx - px) * .06; py += (my - py) * .06;
       g.clearRect(0, 0, W, H);
       for (const s of stars) {
@@ -3141,15 +3231,198 @@ const Motion = (() => {
     const ro = new ResizeObserver(M.segs); $$('.seg').forEach(s => ro.observe(s));
     if (calm) return;
     io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); play(e.target); }), { rootMargin: '0px 0px -7% 0px' });
-    nearIO = new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle('off', !e.isIntersecting); onScreen[e.isIntersecting ? 'add' : 'delete'](e.target); if (touch) e.target.style.setProperty('--rx', '0deg'); }), { rootMargin: '80px' });
+    nearIO = new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle('off', !e.isIntersecting); onScreen[e.isIntersecting ? 'add' : 'delete'](e.target); if (touch) { e.target.style.setProperty('--rx', '0deg'); e.target.style.setProperty('--sv', '0'); } }), { rootMargin: '80px' });
     rowIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('far', e.intersectionRatio < .4)), { root: $('#log'), threshold: [0, .4, .8] });
-    sky(); chartLoop(); pointer(); taps(); M.hello();
+    sky(); chartLoop(); pointer(); taps(); M.hello(); Fx.init();
   };
   return M;
 })();
 
+/* ───────────── 8c. Fx ─────────────
+   Effects in front of the page: stardust behind the finger, rings, constellations and confetti on one canvas that only
+   runs while something is flying, plus things to tap, hold and drag. Motion.init starts it; with "reduce motion"
+   switched on it never starts and every call here does nothing. */
+const Fx = (() => {
+  const F = {}, TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
+  let cv = null, g = null, W = 0, H = 0, parts = [], running = false, last = 0, tap = { x: 0, y: 0, t: -1e9 };
+  const accent = () => `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim().split(/\s+/).join(',')})`;
+  const atNight = () => !$('#night-screen').classList.contains('hidden');
+  const mid = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+  /* — Particles: { kind, x, y, vx, vy, life, delay, … }; k runs 0 → 1 over a particle's life — */
+  function add(p) {
+    if (!cv) return;
+    p.age = -(p.delay || 0); parts.push(p); if (parts.length > 280) parts.splice(0, parts.length - 280);
+    if (running) return;
+    running = true; last = performance.now(); cv.style.display = 'block';
+    if (W !== innerWidth || H !== innerHeight) { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); }
+    requestAnimationFrame(tick);
+  }
+  const draw = {
+    dust(p, k, dt) {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .97; p.vy = p.vy * .97 + (p.grav || 0) * dt;
+      g.globalAlpha = (1 - k) * (p.a || .9); g.beginPath(); g.arc(p.x, p.y, p.r * (1 - k * .6), 0, TAU); g.fill();
+    },
+    pull(p, k) {                                                           // flies into the point (tx, ty)
+      const e = k * k; g.globalAlpha = Math.sin(k * Math.PI); g.beginPath(); g.arc(p.x + (p.tx - p.x) * e, p.y + (p.ty - p.y) * e, p.r, 0, TAU); g.fill();
+    },
+    ring(p, k) { const e = 1 - (1 - k) ** 3; g.globalAlpha = (1 - k) * (p.a || .6); g.lineWidth = 2 * (1 - k) + .5; g.beginPath(); g.arc(p.x, p.y, p.r * e, 0, TAU); g.stroke(); },
+    paper(p, k, dt) {
+      p.x += (p.vx + Math.sin(p.age / 180 + p.r) * .8) * dt; p.y += p.vy * dt; p.vx *= .98; p.vy = Math.min(p.vy + .16 * dt, 4.2);
+      g.save(); g.globalAlpha = Math.min(1, (1 - k) * 3); g.translate(p.x, p.y); g.rotate(p.age / p.spin); g.scale(1, Math.cos(p.age / 110 + p.r)); g.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); g.restore();
+    },
+    stars(p, k) {                                                          // a constellation: stars light up, lines join them, all fades
+      const out = Math.min(1, (1 - k) * 2.5) * p.a, n = p.pts.length, on = Math.min(1, k * 3.2) * n;
+      g.lineWidth = 1; g.globalAlpha = out * .5; g.beginPath(); g.moveTo(p.pts[0][0], p.pts[0][1]);
+      for (let i = 1; i < n && i < on + 1; i++) { const q = p.pts[i - 1], w = p.pts[i], f = clamp(on - i + .5, 0, 1); g.lineTo(q[0] + (w[0] - q[0]) * f, q[1] + (w[1] - q[1]) * f); }
+      g.stroke();
+      p.pts.forEach(([x, y, r], i) => { if (i > on) return; g.globalAlpha = out * (.65 + .35 * Math.sin(p.age / 260 + i * 2)); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); });
+    }
+  };
+  function tick(now) {
+    const ms = clamp(now - last, 0, 400), dt = Math.min(3, ms / 16.7); last = now;       // age follows the real clock, movement never jumps
+    g.clearRect(0, 0, W, H);
+    parts = parts.filter(p => (p.age += ms) < p.life);
+    for (const p of parts) { if (p.age < 0) continue; g.fillStyle = g.strokeStyle = p.hex; draw[p.kind](p, p.age / p.life, dt); }
+    g.globalAlpha = 1;
+    if (parts.length && !document.hidden) requestAnimationFrame(tick); else { running = false; parts = []; g.clearRect(0, 0, W, H); cv.style.display = 'none'; }
+  }
+
+  /* — Ready-made effects — */
+  const ring = (x, y, hex, r = 46, delay = 0, life = 620) => add({ kind: 'ring', x, y, r, hex, life, delay });
+  const spray = (x, y, hex, n, speed) => { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(.3, 1) * speed; add({ kind: 'dust', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, grav: .03, r: rnd(1, 2.6), hex: i % 3 ? hex : '#F8FAFC', life: rnd(450, 1000) }); } };
+  function constellation(x, y, hex, night) {
+    const n = 5 + Math.floor(Math.random() * 3), turn = rnd(0, TAU), pts = [[x, y, 2.6]];
+    for (let i = 1; i < n; i++) { const a = turn + i * rnd(.7, 1.3), r = rnd(34, 84); pts.push([clamp(x + Math.cos(a) * r, 10, innerWidth - 10), clamp(y + Math.sin(a) * r, 10, innerHeight - 10), rnd(1.2, 2.4)]); }
+    add({ kind: 'stars', pts, hex, a: night ? .55 : .95, life: night ? 9000 : 3200 });
+  }
+  F.confetti = () => { const c = ['#10B981', '#6366F1', '#FBBF24', '#F8FAFC', '#A5B4FC', '#F472B6'];
+    for (let i = 0; i < 90; i++) { const left = i % 2; add({ kind: 'paper', x: left ? -8 : innerWidth + 8, y: innerHeight * rnd(.45, .7), vx: (left ? 1 : -1) * rnd(2, 8), vy: rnd(-10, -4), r: rnd(3, 5.5), spin: rnd(90, 260) * (left ? 1 : -1), hex: c[i % c.length], life: rnd(2200, 3600), delay: rnd(0, 260) }); } };
+  F.pop = (el, hex) => { if (!cv) return; const [x, y] = mid(el); ring(x, y, hex, 120, 0, 900); ring(x, y, hex, 170, 160, 1100); spray(x, y, hex, 26, 6); };
+  /** A saved night with a check gets confetti, unless the morning reveal is about to tell the result itself. */
+  F.saved = ok => { if (cv && ok && $('#reveal').classList.contains('hidden')) setTimeout(F.confetti, 250); };
+  F.shake = el => { if (cv) el.animate([0, -9, 8, -6, 5, -2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 420, easing: 'ease-out' }); };
+  /** Let a dialog grow out of the last tap. */
+  F.from = panel => {
+    const fresh = performance.now() - tap.t < 1500;
+    panel.style.transition = 'none';
+    if (fresh) { panel.style.setProperty('--tx', Math.round(tap.x - innerWidth / 2) + 'px'); panel.style.setProperty('--ty', Math.round(tap.y - innerHeight / 2) + 'px'); }
+    else { panel.style.removeProperty('--tx'); panel.style.removeProperty('--ty'); }
+    void panel.offsetWidth; panel.style.transition = '';
+  };
+  /** Split a text into words that arrive one after another. */
+  function words(el) {
+    const text = el.textContent; el.dataset.said = text; if (!text.trim()) return; let i = 0;
+    el.replaceChildren(...text.split(/(\s+)/).filter(Boolean).map(w => { if (/^\s+$/.test(w)) return document.createTextNode(w); const s = document.createElement('span'); s.className = 'wd'; s.style.setProperty('--i', Math.min(i++, 40)); s.textContent = w; return s; }));
+  }
+  const spring = 'cubic-bezier(.34,1.56,.64,1)';
+  const jelly = el => el.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.1,.88)', offset: .25 }, { transform: 'scale(.94,1.08)', offset: .5 }, { transform: 'scale(1.03,.98)', offset: .75 }, { transform: 'scale(1,1)' }], { duration: 650, easing: 'ease-out' });
+  const wave = (els, dy) => [...els].forEach((s, i) => s.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${dy}px)`, offset: .35 }, { transform: 'translateY(0)' }], { duration: 620, delay: i * 55, easing: spring }));
+
+  /** What a tap does, by what was tapped. Real buttons keep their job; they only get a ring of light. */
+  function onTap(x, y, t) {
+    const hex = accent(), night = atNight(), hit = s => t.closest(s);
+    let el;
+    if (hit('.moon') || hit('.breathe') || hit('#sk-chain > .kid')) return;                 // these have their own effect (Motion taps)
+    ring(x, y, hex, hit('.btn') ? 70 : 42);
+    if ((el = hit('#kpis > .card'))) {                                                       // a number card turns over and counts again
+      el.animate([{ transform: 'perspective(900px) rotateY(0deg)' }, { transform: 'perspective(900px) rotateY(360deg)' }], { duration: 950, easing: 'cubic-bezier(.4,0,.2,1)' });
+      Motion.count(el); el.querySelectorAll('.h-full').forEach(b => b.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 1100, easing: 'cubic-bezier(.16,1,.3,1)' }));
+    }
+    else if ((el = hit('#pg-grid > .kid'))) { jelly(el); Motion.count(el); spray(x, y, hex, 8, 3); }
+    else if ((el = hit('#wd-steps > *') || hit('#ns-steps > *'))) { el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(12px)', offset: .3 }, { transform: 'translateX(-4px)', offset: .65 }, { transform: 'translateX(0)' }], { duration: 520, easing: 'ease-out' }); }
+    else if ((el = hit('#wd-count') || hit('#ns-big'))) wave(el.children, night ? -8 : -14);
+    else if ((el = hit('#coach')) && !hit('button')) {
+      words($('#coach-msg')); const icon = el.firstElementChild;
+      icon.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-18deg) scale(1.25)' }, { transform: 'rotate(14deg) scale(1.15)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(0)' }], { duration: 700 });
+    }
+    else if ((el = hit('.pill') || hit('.tier') || (hit('#streak-card .inline-flex')))) { jelly(el); const [a, b] = mid(el); spray(a, b, getComputedStyle(el).color, 16, 4); }
+    else if (hit('.card, button, input, a, label, summary, .modal, #reveal, #sample-banner, #sync-banner')) spray(x, y, hex, 5, 2.4);
+    else constellation(x, y, night ? hex : '#E2E8F0', night);                                // empty sky: draw a constellation
+  }
+
+  /** Hold a ring: light streams in and it charges up. Let go: supernova. */
+  function hold() {
+    let el = null, wait = 0, feed = 0, charged = false;
+    const speed = v => el && el.querySelectorAll('.orbit').forEach(o => o.getAnimations().forEach(a => { a.playbackRate = v; }));
+    const stop = boom => {
+      clearTimeout(wait); clearInterval(feed); if (!el) return;
+      const ringEl = el; speed(1); el.classList.remove('charge'); el = null;
+      if (!charged || !boom) { charged = false; return; } charged = false;
+      const [x, y] = mid(ringEl), hex = ringEl.dataset.hex || accent();
+      [140, 230, 330].forEach((r, i) => ring(x, y, i % 2 ? '#F8FAFC' : hex, r, i * 110, 1000)); spray(x, y, hex, 70, 11); Motion.shower(10);
+      $$('.card.fade-up:not(.off):not(.wait)').forEach(c => c.animate([{ scale: 1 }, { scale: .955, offset: .25 }, { scale: 1.015, offset: .6 }, { scale: 1 }], { duration: 700, delay: Math.min(500, Math.abs(mid(c)[1] - y) * .5), easing: 'ease-out' }));
+    };
+    document.addEventListener('pointerdown', e => {
+      const r = e.target.closest && e.target.closest('.breathe'); if (!r) return; stop(false); el = r;
+      wait = setTimeout(() => { charged = true; r.classList.add('charge'); speed(7);
+        const [x, y] = mid(r), hex = r.dataset.hex || accent();
+        feed = setInterval(() => { const a = rnd(0, TAU), d = rnd(90, 170); add({ kind: 'pull', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, tx: x, ty: y, r: rnd(1.2, 2.8), hex: Math.random() < .3 ? '#F8FAFC' : hex, life: 520 }); }, 35);
+      }, 380);
+    }, { passive: true });
+    document.addEventListener('pointerup', () => stop(true)); document.addEventListener('pointercancel', () => stop(false));
+    document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.breathe, .moon')) e.preventDefault(); });
+  }
+
+  /** Pick up a moon and throw it: it leaves stardust behind and springs home. */
+  function drag() {
+    let m = null, sx = 0, sy = 0, dx = 0, dy = 0, swallow = false;
+    document.addEventListener('pointerdown', e => { const t = e.target.closest && e.target.closest('.moon'); if (!t) return; m = t; sx = e.clientX; sy = e.clientY; dx = dy = 0; swallow = false; });
+    document.addEventListener('pointermove', e => { if (!m) return; dx = e.clientX - sx; dy = e.clientY - sy; if (Math.hypot(dx, dy) < 8 && !swallow) return;
+      swallow = true; m.classList.add('held'); m.style.transform = `translate(${dx}px,${dy}px) rotate(${dx}deg) scale(1.2)`; spray(e.clientX, e.clientY, accent(), 2, 1.2); }, { passive: true });
+    const drop = () => { if (!m) return; const el = m; m = null; if (!swallow) return; el.style.transform = '';
+      const at = (f, s) => ({ transform: `translate(${dx * f}px,${dy * f}px) rotate(${dx * f}deg) scale(${s})` });
+      el.animate([{ ...at(1, 1.2), easing: 'ease-in' }, { ...at(-.22, 1.1), offset: .4 }, { ...at(.1, .95), offset: .65 }, { ...at(-.04, 1.02), offset: .84 }, at(0, 1)], { duration: 950 });
+      setTimeout(() => { el.classList.remove('held'); F.pop(el, accent()); }, 900); };
+    document.addEventListener('pointerup', drop); document.addEventListener('pointercancel', drop);
+    document.addEventListener('click', e => { if (swallow) { swallow = false; if (e.target.closest('.moon')) { e.stopPropagation(); e.preventDefault(); } } }, true);
+  }
+
+  /** Scrolling: the back-to-top moon, pulling the page down at the top, and lanterns at the very end. */
+  function scrolling() {
+    const top = $('#to-top'), arc = $('#to-top-arc'), moon = $('header .moon'); let prev = scrollY, hide = 0, pulled = 0, lit = -1e9;
+    addEventListener('scroll', () => {
+      const y = scrollY, max = Math.max(1, document.documentElement.scrollHeight - innerHeight), up = y < prev - 2, down = y > prev + 2; if (up || down) prev = y;
+      arc.style.strokeDashoffset = (144.5 * (1 - clamp(y / max, 0, 1))).toFixed(1);
+      if (y < 700 || down) top.classList.remove('show'); else if (up && !top.classList.contains('fly')) { top.classList.add('show'); clearTimeout(hide); hide = setTimeout(() => top.classList.remove('show'), 2600); }
+      // iPhone lets the page be pulled past its top (negative scroll): the moon winds up, and letting go releases shooting stars
+      if (y < 0) { pulled = Math.max(pulled, -y); moon.style.transform = `rotate(${y * 3}deg) scale(${1 + Math.min(.5, -y / 200)})`; }
+      else if (pulled) { moon.style.transform = ''; if (pulled > 60) { Motion.shower(12); Motion.hello(); } pulled = 0; }
+    }, { passive: true });
+    top.onclick = () => { top.classList.add('fly'); scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => top.classList.remove('fly', 'show'), 900); };
+    new IntersectionObserver(es => { if (!es[0].isIntersecting || performance.now() - lit < 15000 || atNight()) return; lit = performance.now(); const hex = accent();
+      for (let i = 0; i < 26; i++) add({ kind: 'dust', x: rnd(0, innerWidth), y: innerHeight + 8, vx: rnd(-.5, .5), vy: rnd(-9, -4), grav: -.02, r: rnd(1.4, 3.4), hex: ['#FBBF24', '#FDE68A', hex][i % 3], a: .8, life: rnd(2000, 3800), delay: rnd(0, 1500) }); }, { threshold: .9 }).observe($('footer'));
+  }
+
+  /** Stardust behind a moving finger, and the lens over the bar charts. */
+  function finger() {
+    let fx = 0, fy = 0;
+    document.addEventListener('touchstart', e => { fx = e.touches[0].clientX; fy = e.touches[0].clientY; }, { passive: true });
+    document.addEventListener('touchmove', e => { const p = e.touches[0]; if (Math.hypot(p.clientX - fx, p.clientY - fy) < 11) return; fx = p.clientX; fy = p.clientY;
+      const hex = accent(); for (let i = 0; i < 2; i++) add({ kind: 'dust', x: fx + rnd(-6, 6), y: fy + rnd(-6, 6), vx: rnd(-.5, .5), vy: rnd(-.3, .8), r: rnd(.8, 2.4), hex: i ? hex : '#F8FAFC', a: atNight() ? .4 : .85, life: rnd(400, 850) }); }, { passive: true });
+    ['#chart-timeline', '#chart-duration'].forEach(s => { const c = $(s);
+      const move = e => { const ch = typeof Chart !== 'undefined' && Chart.getChart(c); if (!ch) return; const x = e.touches[0].clientX - c.getBoundingClientRect().left; if (!ch.$lens) ch.$lens = { cx: x, amt: 0 }; ch.$lens.x = x; ch.$lens.on = true; };
+      const end = () => { const ch = typeof Chart !== 'undefined' && Chart.getChart(c); if (ch && ch.$lens) ch.$lens.on = false; };
+      c.addEventListener('touchstart', move, { passive: true }); c.addEventListener('touchmove', move, { passive: true });
+      c.addEventListener('touchend', end); c.addEventListener('touchcancel', end); });
+  }
+
+  F.init = () => {
+    cv = $('#fx'); g = cv.getContext('2d'); if (!g) { cv = null; return; }
+    // A tap = finger down and up in the same place. (iPhone Safari sends no click for plain elements, so this doesn't rely on it.)
+    let dn = null;
+    document.addEventListener('pointerdown', e => { tap = { x: e.clientX, y: e.clientY, t: performance.now() }; dn = tap; }, { passive: true, capture: true });
+    document.addEventListener('pointerup', e => { const d = dn; dn = null; if (d && e.target.closest && performance.now() - d.t < 380 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) onTap(e.clientX, e.clientY, e.target); }, { passive: true });
+    document.addEventListener('pointercancel', () => { dn = null; });
+    hold(); drag(); scrolling(); finger();
+    // New messages arrive word by word
+    ['#coach-msg', '#pg-verdict', '#rv-line', '#rv-action'].forEach(s => { const el = $(s); new MutationObserver(() => { if (el.dataset.said !== el.textContent) words(el); }).observe(el, { childList: true }); });
+  };
+  return F;
+})();
+
 /* ───────────── 9. Modals, forms & events ───────────── */
-function openModal(id) { $('#' + id).classList.add('open'); }
+function openModal(id) { const m = $('#' + id); Fx.from(m.querySelector('.panel')); m.classList.add('open'); }
 function closeModals() { $$('.modal.open').forEach(m => m.classList.remove('open')); }
 let toastTimer;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2800); }
@@ -3197,7 +3470,7 @@ function openNight(key) {
   syncNightForm(); openModal('modal-night');
 }
 function saveNight() {
-  const err = msg => { const e = $('#nm-error'); e.textContent = msg; e.classList.remove('hidden'); };
+  const err = msg => { const e = $('#nm-error'); e.textContent = msg; e.classList.remove('hidden'); Fx.shake($('#modal-night .panel')); };
   const tms = readNightTimes();
   if (!tms) return err('Please fill in the date, bedtime and wake time.');
   if (tms.inBed > 20 * 60) return err('That is more than 20 hours in bed. Check the times.');
@@ -3211,7 +3484,7 @@ function saveNight() {
     tags: old ? old.tags || [] : [], source: unchanged ? old.source : 'manual' };
   state.nights = state.nights.filter(x => x.date !== ui.editing && x.date !== night.date);
   state.nights.push(night);
-  save(); renderAll(); closeModals(); toast(old ? 'Night updated' : 'Night logged');
+  save(); renderAll(); closeModals(); toast(old ? 'Night updated' : 'Night logged'); Fx.saved(goalHit(night));
 }
 /* — Settings modal — */
 function fillSettings() {
