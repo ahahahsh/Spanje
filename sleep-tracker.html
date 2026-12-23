@@ -151,7 +151,13 @@
      movement (sky, moon, floating cards, shimmer), and reactions (tilt, ripple, rolling digits).
      Continuous movement uses the separate translate / rotate / scale properties, so it never fights with `transform`.
      .wait = not seen yet · .settled = entrance finished, so a re-render doesn't replay it. */
-  #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  #sky { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; }   /* lvh: doesn't resize when Safari's bar hides */
+  body { overflow-x: clip; }
+  /* Aurora: two wide colour clouds drifting past each other */
+  body::after { content: ''; position: fixed; inset: -25%; z-index: 0; pointer-events: none; opacity: .8;
+    background: radial-gradient(38% 26% at 28% 62%, var(--glow), transparent 70%), radial-gradient(34% 22% at 74% 36%, var(--hero-b), transparent 70%);
+    animation: aurora 22s ease-in-out infinite alternate; }
+  @keyframes aurora { from { transform: translate(-7%, 6%) rotate(-7deg); } to { transform: translate(8%, -9%) rotate(9deg) scale(1.12); } }
   body::before { animation: glowDrift 14s ease-in-out infinite alternate; }
   @keyframes glowDrift { from { translate: -14% -5%; scale: 1; opacity: .75; } to { translate: 14% 8%; scale: 1.2; opacity: 1; } }
 
@@ -164,14 +170,51 @@
   #kpis > :nth-child(3), #row-progress { --fd: 6.2s; }
   .wait, .wait *, .wait *::before, .wait *::after { animation: none !important; }
   .wait { opacity: 0 !important; }
+  .card.fade-up { position: relative; transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: background-color .8s ease, border-color .4s ease, transform .35s ease-out, box-shadow .4s ease, scale .45s cubic-bezier(.34,1.56,.64,1); }
+  .card.fade-up::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .45s ease;
+    background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--accent-rgb) / .15), transparent 70%); }
   @media (hover: hover) {
-    .card.fade-up { position: relative; transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-      transition: background-color .8s ease, border-color .4s ease, transform .35s ease-out, box-shadow .4s ease; }
-    .card.fade-up::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s ease;
-      background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--accent-rgb) / .13), transparent 70%); }
     .card.fade-up:hover { border-color: var(--border-hover); box-shadow: 0 22px 50px -30px var(--accent-shadow); }
     .card.fade-up:hover::after { opacity: 1; }
   }
+  /* Phone: a card gives way under the finger and lights up where it is touched */
+  .card.fade-up.press { scale: .975; border-color: var(--border-hover); }
+  .card.fade-up.press::after { opacity: 1; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--accent-rgb) / .3), transparent 70%); transition-duration: .12s; }
+
+  /* A light travels around the edge of the score card */
+  @property --edge { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  .score-hero.fade-up::before { content: ''; position: absolute; inset: -1px; padding: 1.5px; border-radius: inherit; pointer-events: none;
+    background: conic-gradient(from var(--edge), transparent 0 70%, rgb(var(--accent-rgb) / .9) 88%, #fff 94%, transparent 97%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; animation: edgeRun 6s linear infinite; }
+  @keyframes edgeRun { to { --edge: 360deg; } }
+
+  /* Titles slide in, the app name lands letter by letter, check marks draw themselves */
+  .card:not(.settled) h2 { animation: titleIn .7s cubic-bezier(.16,1,.3,1) .15s backwards; }
+  @keyframes titleIn { from { opacity: 0; transform: translateX(-22px); } }
+  .ltr { display: inline-block; animation: letterIn .75s cubic-bezier(.34,1.56,.64,1) calc(.15s + var(--i) * 60ms) backwards; }
+  @keyframes letterIn { from { opacity: 0; transform: translateY(-18px) rotate(-14deg) scale(.6); } }
+  .card:not(.settled) #sk-chain path { animation: drawPath .5s ease-out calc(.65s + var(--i, 0) * 90ms) backwards; }
+  #rv-icon.rv-in path { animation: drawPath .7s ease-out .3s backwards; }
+  @keyframes drawPath { from { stroke-dasharray: 36; stroke-dashoffset: 36; } to { stroke-dasharray: 36; stroke-dashoffset: 0; } }
+
+  /* Embers rise out of the rings; both rings and the moon react to a tap */
+  .embers { position: absolute; inset: 0; pointer-events: none; }
+  .embers i { position: absolute; left: var(--x); bottom: 10%; width: 4px; height: 4px; border-radius: 50%; opacity: 0; animation: ember var(--t) ease-out var(--d) infinite; }
+  @keyframes ember { 0% { transform: translateY(0) scale(.4); opacity: 0; } 20% { opacity: .9; } 100% { transform: translate(var(--s), -130px) scale(.2); opacity: 0; } }
+  .breathe, .moon, #sk-chain > .kid { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .tap-spark { position: fixed; z-index: 65; width: 7px; height: 7px; border-radius: 50%; pointer-events: none; }
+
+  /* Night screen: slow rings in a calm breathing rhythm */
+  #night-screen .moon { position: relative; }
+  #night-screen .moon::before, #night-screen .moon::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgb(var(--accent-rgb)); opacity: 0; pointer-events: none; animation: breathRing 9s ease-out infinite; }
+  #night-screen .moon::after { animation-delay: 4.5s; }
+  @keyframes breathRing { 0% { transform: scale(.9); opacity: 0; } 15% { opacity: .55; } 100% { transform: scale(6); opacity: 0; } }
+
+  /* Battery: whatever is off screen, or covered by a full-page screen, stands still */
+  .off, .off *, .off::before, .off::after, .off *::before, .off *::after,
+  body.covered::before, body.covered::after, body.covered > .relative *, body.covered > .relative *::before, body.covered > .relative *::after { animation-play-state: paused !important; }
 
   /* Small parts inside a card arrive one after another (--i = position) */
   .kid { animation: popIn .6s cubic-bezier(.34,1.56,.64,1) calc(.2s + var(--i, 0) * 45ms) backwards; }
@@ -179,7 +222,12 @@
   @keyframes popIn { from { opacity: 0; transform: translateY(18px) scale(.7); } }
   .night-row.kid { animation-name: slideIn; animation-timing-function: cubic-bezier(.16,1,.3,1); }
   @keyframes slideIn { from { opacity: 0; transform: translateX(-28px); } }
-  .night-row:hover { transform: translateX(5px); }
+  /* Log rows fade and slide at the edges while the list is scrolled */
+  .night-row { transition: transform .4s cubic-bezier(.16,1,.3,1), opacity .4s ease, background-color .15s ease !important; }
+  #log { overflow-x: hidden; }
+  .night-row.far { opacity: .12; transform: translateX(26px) scale(.95); }
+  .night-row:active { transform: scale(.96); background-color: rgb(var(--accent-rgb) / .12); }
+  @media (hover: hover) { .night-row:not(.far):hover { transform: translateX(5px); } }
 
   /* Bars grow from the left, then a light runs along them */
   .overflow-hidden > .h-full { position: relative; overflow: hidden; transform-origin: left; animation: barGrow 1.2s cubic-bezier(.16,1,.3,1) .35s backwards; }
@@ -218,14 +266,17 @@
 
   /* Buttons */
   .btn { position: relative; overflow: hidden; }
-  .btn:hover { translate: 0 -1px; }
+  .btn:active { transform: scale(.93); }
+  @media (hover: hover) { .btn:hover { translate: 0 -1px; } }
   .btn-primary::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 45%; pointer-events: none; transform: translateX(-160%) skewX(-18deg);
     background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent); animation: sheen 5.5s ease-in-out 2s infinite; }
   @keyframes sheen { 28%, 100% { transform: translateX(380%) skewX(-18deg); } }
   .btn svg { transition: rotate .6s cubic-bezier(.34,1.56,.64,1), translate .3s ease; }
-  #btn-settings:hover svg { rotate: 120deg; }
-  #btn-log:hover svg { rotate: 90deg; }
-  #btn-import:hover svg { translate: 0 -3px; }
+  @media (hover: hover) {
+    #btn-settings:hover svg { rotate: 120deg; }
+    #btn-log:hover svg { rotate: 90deg; }
+    #btn-import:hover svg { translate: 0 -3px; }
+  }
   .btn-ripple { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: rgba(255,255,255,.4); pointer-events: none; animation: btnRipple .65s ease-out forwards; }
   @keyframes btnRipple { to { transform: scale(26); opacity: 0; } }
 
@@ -237,6 +288,7 @@
   #wd-steps > :nth-child(2), #ns-steps > :nth-child(2) { animation-delay: .1s; }
   #wd-steps > :nth-child(3), #ns-steps > :nth-child(3) { animation-delay: .2s; }
   .modal .panel { transform: translateY(40px) scale(.92); transition: transform .5s cubic-bezier(.34,1.4,.64,1); }
+  @media (max-width: 640px) { .modal .panel { transform: translateY(75vh) scale(.94); } }   /* on the phone dialogs fly up from below */
   .modal.open .panel > * { animation: fadeUp .5s cubic-bezier(.2,.8,.2,1) backwards; }
   .modal.open .panel > :nth-child(2) { animation-delay: .06s; }
   .modal.open .panel > :nth-child(3) { animation-delay: .12s; }
@@ -2343,6 +2395,10 @@ function countUp(el, to) {
   setTimeout(() => { el.textContent = to; }, dur + 400);          // safety net if the tab was in the background
 }
 
+/** Small lights that rise out of a ring (decoration only). */
+const embers = hex => `<span class="embers" aria-hidden="true">${[...Array(8)].map((_, i) =>
+  `<i style="--x:${12 + (i * 37) % 76}%;--s:${(i % 2 ? 1 : -1) * (6 + i * 2)}px;--d:${(i * .61).toFixed(2)}s;--t:${(3.4 + (i % 3) * .8).toFixed(1)}s;background:${hex}"></i>`).join('')}</span>`;
+
 /** Last night's score card and the streak card (static parts; tickStreak() fills the live text). */
 function renderHero() {
   const ns = sortedNights(); ui.metrics = computeMetrics();
@@ -2399,7 +2455,7 @@ function renderHero() {
         <i class="w-1.5 h-1.5 rounded-full" style="background:${tierHex}"></i>${tierName} tier</span>
     </div>
     <div class="grid md:grid-cols-[auto_1fr] gap-6 md:gap-10 items-center">
-      <div class="breathe relative w-44 h-44 sm:w-48 sm:h-48 mx-auto">
+      <div class="breathe relative w-44 h-44 sm:w-48 sm:h-48 mx-auto" data-hex="${grad[0]}">${embers(grad[0])}
         <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90" style="filter:drop-shadow(0 0 14px ${grad[0]}55)">
           <defs><linearGradient id="score-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${grad[0]}"/><stop offset="1" stop-color="${grad[1]}"/></linearGradient></defs>
           <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(148,163,184,.1)" stroke-width="9"/>
@@ -2444,7 +2500,7 @@ function renderHero() {
   const chaseRecord = m.best > m.streak && m.best + 1 <= next, goalN = chaseRecord ? m.best + 1 : next, left = goalN - m.streak;
   // Progress to the next mark as a ring around the streak number (fills up as the goal gets close)
   const RC = 2 * Math.PI * 46, frac = clamp(m.streak / goalN, 0, 1);
-  const ring = `<div class="breathe relative w-28 h-28 sm:w-32 sm:h-32 shrink-0" title="${left} more night${left === 1 ? '' : 's'} to ${chaseRecord ? `beat your record of ${m.best}` : `the ${goalN}-night mark`}">
+  const ring = `<div class="breathe relative w-28 h-28 sm:w-32 sm:h-32 shrink-0" data-hex="${m.streak ? '#34D399' : '#F59E0B'}" title="${left} more night${left === 1 ? '' : 's'} to ${chaseRecord ? `beat your record of ${m.best}` : `the ${goalN}-night mark`}">${m.streak ? embers('#34D399') : ''}
       <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
         <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(148,163,184,.12)" stroke-width="6"/>
         <circle cx="50" cy="50" r="46" fill="none" stroke="${m.streak ? '#10B981' : '#F59E0B'}" stroke-width="6" stroke-linecap="round"
@@ -2610,7 +2666,7 @@ const targetLines = {
     (opts.lines || []).forEach(l => {
       const py = y.getPixelForValue(l.value);
       ctx.save();
-      ctx.strokeStyle = l.color; ctx.lineWidth = 1.5; ctx.setLineDash(l.dash || [6, 5]); ctx.lineDashOffset = -Motion.flow * 14;   // dashes travel along the line
+      ctx.strokeStyle = l.color; ctx.lineWidth = 1.5; ctx.setLineDash(l.dash || [6, 5]);   // these lines stand still on purpose
       ctx.beginPath(); ctx.moveTo(left, py); ctx.lineTo(right, py); ctx.stroke(); ctx.setLineDash([]);
       ctx.font = '600 11px Inter, sans-serif';
       const w = ctx.measureText(l.label).width + 12, ly = l.below ? py + 5 : py - 21;
@@ -2636,6 +2692,13 @@ const livePulse = {
     if (el.width) { const top = Math.min(el.y, el.base), h = Math.abs(el.base - el.y); ctx.roundRect(el.x - el.width / 2 - grow, top - grow, el.width + 2 * grow, h + 2 * grow, 6 + grow); }
     else ctx.arc(el.x, el.y, 4 + grow * 1.4, 0, Math.PI * 2);
     ctx.stroke(); ctx.restore();
+    // Every few seconds a band of light passes over the bars only (clipped to them, so grid and target lines stay still)
+    const s = (Motion.flow % 5) / 1.4, a = chart.chartArea;
+    if (el.width && s < 1) {
+      const x = a.left + (a.right - a.left) * (s * 1.3 - .15), g = ctx.createLinearGradient(x - 36, 0, x + 36, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.4)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.save(); ctx.beginPath(); els.forEach(b => { if (b.width && !b.skip) ctx.roundRect(b.x - b.width / 2, Math.min(b.y, b.base), b.width, Math.abs(b.base - b.y), 6); }); ctx.clip(); ctx.fillStyle = g; ctx.fillRect(x - 36, a.top, 72, a.bottom - a.top); ctx.restore();
+    }
   }
 };
 /** Bars and points arrive left to right instead of all at once. */
@@ -2690,7 +2753,7 @@ function renderCharts() {
       return [`Bed ${fmtTime(n.bed)} (${dev(d.bed)})`, `Wake ${fmtTime(n.wake)} (${dev(d.wake)})`, `Asleep ${fmtDur(n.asleepMin)} · score ${sleepScore(n).total}`, checkLine(n)]; }
   };
   charts.timeline = new Chart($('#chart-timeline'), {
-    type: 'bar', plugins: [targetLines, livePulse],
+    type: 'bar', plugins: [livePulse, targetLines],
     data: { labels, datasets: [{ data: windows, backgroundColor: ns.map(n => nightRgba(n, goalHit(n))),
       hoverBackgroundColor: ns.map(n => nightHex(n, goalHit(n))), borderRadius: 6, borderSkipped: false, maxBarThickness: thick }] },
     options: o1
@@ -2710,7 +2773,7 @@ function renderCharts() {
       return lines; }
   };
   charts.duration = new Chart($('#chart-duration'), {
-    type: 'bar', plugins: [targetLines, livePulse],
+    type: 'bar', plugins: [livePulse, targetLines],
     data: { labels, datasets: [{ data: hours, backgroundColor: ns.map(n => nightRgba(n, goalHit(n))),
       hoverBackgroundColor: ns.map(n => nightHex(n, goalHit(n))), borderRadius: 6, maxBarThickness: thick + 6 }] },
     options: o2
@@ -2807,7 +2870,7 @@ function renderProgress() {
   if (typeof Chart === 'undefined') return;
   const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim().split(/\s+/).join(',');
   charts.progress = new Chart($('#chart-progress'), {
-    type: 'line', plugins: [targetLines, livePulse],
+    type: 'line', plugins: [livePulse, targetLines],
     data: { labels: weeks.map(w => w.label), datasets: [{ data: weeks.map(w => w.score), spanGaps: true, tension: .35, borderWidth: 2.5,
       borderColor: `rgb(${accent})`, backgroundColor: `rgba(${accent},.12)`, fill: true,
       pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: weeks.map(w => w.score == null ? 'transparent' : w.red ? '#EF4444' : w.score >= HIGH_SCORE ? '#10B981' : w.score >= 60 ? '#818CF8' : '#F59E0B'), pointBorderWidth: 0 }] },
@@ -2867,9 +2930,10 @@ function tickWindDown() {
    system settings none of it runs and the page shows its final state straight away. */
 const Motion = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const known = new WeakSet(), counting = new WeakSet(), visibleCharts = new Set();
-  const M = { flow: 0 };
-  let io = null, tint = () => {};
+  const known = new WeakSet(), counting = new WeakSet(), visibleCharts = new Set(), onScreen = new Set();
+  const touch = navigator.maxTouchPoints > 0 || matchMedia('(hover: none)').matches;
+  const M = { flow: 0, shower: () => {} };
+  let io = null, nearIO = null, rowIO = null, tint = () => {};
 
   /** Count every number inside [data-count] up from 0. Clock times such as 23:00 are left alone. */
   function countIn(root) {
@@ -2901,7 +2965,8 @@ const Motion = (() => {
   M.scan = () => {
     tint(); M.segs();
     if (calm || !io) return;
-    $$('.card.fade-up').forEach(c => { if (known.has(c)) return; known.add(c);
+    rowIO.disconnect(); $$('#log .night-row').forEach(r => rowIO.observe(r));
+    $$('.card.fade-up').forEach(c => { if (known.has(c)) return; known.add(c); nearIO.observe(c);
       if (host(c).classList.contains('settled')) return;
       c.classList.add('wait'); io.observe(c); });
   };
@@ -2935,38 +3000,101 @@ const Motion = (() => {
 
   /** Keep the sky visible above the full-page night screen and morning reveal (dimmed there). */
   const overlay = () => (!$('#reveal').classList.contains('hidden') ? 46 : !$('#night-screen').classList.contains('hidden') ? 41 : 0);
-  M.layer = () => { const z = overlay(), cv = $('#sky'); cv.style.zIndex = z; cv.style.opacity = z ? .5 : 1; };
+  M.layer = () => { const z = overlay(), cv = $('#sky'); cv.style.zIndex = z; cv.style.opacity = z ? .5 : 1;
+    document.body.classList.toggle('covered', !!z); };
+
+  /** Sparks that fly out from a point on the screen. */
+  M.sparks = (x, y, hex, n = 16) => { if (calm) return;
+    const colors = [hex, '#F8FAFC', '#A5B4FC', hex];
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement('i'), a = (i / n) * Math.PI * 2 + Math.random() * .4, r = 50 + Math.random() * 90, ms = 650 + Math.random() * 450;
+      s.className = 'tap-spark'; s.style.cssText = `left:${x}px;top:${y}px;background:${colors[i % 4]}`; document.body.appendChild(s);
+      s.animate([{ transform: 'translate(-50%,-50%) scale(1.1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r + 24}px) scale(.2)`, opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.15,.8,.3,1)', fill: 'forwards' });
+      setTimeout(() => s.remove(), ms + 60);
+    } };
+
+  /** Taps on the rings, the week and the moon: replay them with sparks. */
+  function taps() {
+    const spring = 'cubic-bezier(.34,1.56,.64,1)';
+    document.addEventListener('click', e => {
+      const ring = e.target.closest('.breathe'), day = e.target.closest('#sk-chain > .kid'), moon = e.target.closest('.moon');
+      if (ring) {
+        const r = ring.getBoundingClientRect(); M.sparks(r.left + r.width / 2, r.top + r.height / 2, ring.dataset.hex || '#34D399', 22);
+        ring.animate([{ transform: 'scale(1)' }, { transform: 'scale(.86)', offset: .25 }, { transform: 'scale(1)' }], { duration: 750, easing: spring });
+        const arc = ring.querySelector('circle[style*="--circ"]');
+        if (arc) arc.animate([{ strokeDashoffset: arc.style.getPropertyValue('--circ') }, { strokeDashoffset: arc.style.strokeDashoffset }], { duration: 1200, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        const num = ring.querySelector('#score-num'); if (num && ui.metrics) countUp(num, sleepScore(ui.metrics.last).total); else countIn(ring);
+      } else if (day) {
+        const dot = day.firstElementChild, r = dot.getBoundingClientRect(); M.sparks(r.left + r.width / 2, r.top + r.height / 2, getComputedStyle(dot).color, 10);
+        dot.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-16px) rotate(180deg)', offset: .4 }, { transform: 'translateY(0) rotate(360deg)' }], { duration: 800, easing: 'ease-in-out' });
+      } else if (moon) {
+        M.shower(8); M.hello();
+        moon.animate([{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(200deg) scale(1.25)', offset: .5 }, { transform: 'rotate(360deg) scale(1)' }], { duration: 1000, easing: 'cubic-bezier(.4,0,.2,1)' });
+      }
+    });
+    // On the phone: a card yields under the finger, and button icons turn when tapped (there is no hover there)
+    let held = null; const release = () => { const c = held; held = null; if (c) setTimeout(() => { if (c !== held) c.classList.remove('press'); }, 140); };
+    document.addEventListener('touchstart', () => {}, { passive: true });         // lets :active styles work in iPhone Safari
+    document.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' || !e.target.closest) return;
+      const c = e.target.closest('.card.fade-up'), b = e.target.closest('.btn'), svg = b && b.querySelector('svg');
+      if (svg) svg.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${b.id === 'btn-import' ? 0 : 180}deg) translateY(${b.id === 'btn-import' ? -5 : 0}px)` }, { transform: `rotate(${b.id === 'btn-import' ? 0 : 360}deg)` }], { duration: 700, easing: 'cubic-bezier(.3,0,.2,1)' });
+      if (!c || b) return;
+      const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px');
+      c.classList.add('press'); held = c;
+    }, { passive: true });
+    ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, release, { passive: true }));
+  }
+
+  /** The app name lands letter by letter (at start and when the moon is tapped). */
+  M.hello = () => { const h = $('h1'), name = h.textContent; h.setAttribute('aria-label', name);
+    h.replaceChildren(...[...name].map((ch, i) => { const s = document.createElement('span'); s.className = 'ltr'; s.setAttribute('aria-hidden', 'true'); s.style.setProperty('--i', i); s.textContent = ch; return s; })); };
 
   function sky() {
     const cv = $('#sky'), g = cv.getContext('2d'); if (!g) return;
-    let W = 0, H = 0, stars = [], shoot = null, nextShoot = 2500, mx = 0, my = 0, px = 0, py = 0, last = 0, rgb = '99,102,241';
+    let W = 0, H = 0, stars = [], shoots = [], nextShoot = 2500, vel = 0, lastY = scrollY, lean = 0, mx = 0, my = 0, px = 0, py = 0, last = 0, rgb = '99,102,241';
     tint = () => { rgb = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim().split(/\s+/).join(',') || rgb; };
     const size = () => {
-      const dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight, newW = w !== W;
+      const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight, newW = w !== W;
+      if (!newW && h === H) return;                                      // Safari's bar sliding away also fires resize; redrawing then would flicker
       W = w; H = h; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (newW) stars = [...Array(clamp(Math.round(W * H / 8000), 60, 190))].map(() => ({ x: Math.random(), y: Math.random(), z: .25 + Math.random() * .75, p: Math.random() * 6.3, s: .5 + Math.random() * 1.4, c: Math.random() < .3 }));
     };
     size(); tint(); addEventListener('resize', size);
     addEventListener('pointermove', e => { mx = e.clientX / W - .5; my = e.clientY / H - .5; }, { passive: true });
     const wrap = (v, n) => ((v % n) + n) % n;
+    M.shower = n => { const t0 = performance.now(); for (let i = 0; i < n; i++) shoots.push({ x: W * (Math.random() * .8 - .1), y: H * Math.random() * .45, t: t0 + i * 130, a: .4 + Math.random() * .35 }); };
+    /** Cards on screen lean with the speed of the scroll and straighten when it stops (touch only; a mouse has its own tilt). */
+    const leanCards = () => {
+      const want = Math.abs(vel) < .4 ? 0 : clamp(vel * .2, -7, 7); if (want === lean || (want && Math.abs(want - lean) < .35)) return; lean = want;
+      onScreen.forEach(c => { if (!c.isConnected) { onScreen.delete(c); return; }
+        const max = Math.min(7, 2000 / Math.max(300, c.offsetHeight)); c.style.setProperty('--rx', clamp(want, -max, max).toFixed(2) + 'deg'); });
+    };
     const frame = now => {
       requestAnimationFrame(frame);
       const z = overlay();
-      if (document.hidden || now - last < (z ? 60 : 32)) return;        // about 30 fps, half that on the night screen
-      last = now; const t = now / 1000;
+      const moving = Math.abs(vel) > .4 || scrollY !== lastY;
+      if (document.hidden || now - last < (z ? 60 : moving || shoots.length ? 12 : 32)) return;   // about 30 fps at rest, full speed while scrolling, half on the night screen
+      const dt = clamp((now - last) / 16.7, .5, 6); last = now; const t = now / 1000;
+      vel += (clamp((scrollY - lastY) / dt, -90, 90) - vel) * .28; if (Math.abs(vel) < .05) vel = 0; lastY = scrollY;
+      if (touch) leanCards();
       px += (mx - px) * .06; py += (my - py) * .06;
       g.clearRect(0, 0, W, H);
       for (const s of stars) {
         const x = wrap(s.x * W + t * 5 * s.z - px * 50 * s.z, W), y = wrap(s.y * H - scrollY * .12 * s.z - py * 36 * s.z, H);
         g.globalAlpha = (.2 + .8 * (.5 + .5 * Math.sin(t * s.s + s.p))) * s.z * .85;
         g.fillStyle = s.c ? `rgb(${rgb})` : '#E2E8F0';
-        g.beginPath(); g.arc(x, y, s.z * 1.5, 0, 6.3); g.fill();
+        // While scrolling, stars stretch into streaks, like flying through them
+        const len = clamp(vel * s.z * 1.5, -70, 70);
+        g.beginPath();
+        if (Math.abs(len) > 3) { g.strokeStyle = g.fillStyle; g.lineWidth = s.z * 1.8; g.lineCap = 'round'; g.moveTo(x, y); g.lineTo(x, y + len); g.stroke(); }
+        else { g.arc(x, y, s.z * 1.5, 0, 6.3); g.fill(); }
       }
-      if (!shoot && !z && now > nextShoot) shoot = { x: W * (.1 + Math.random() * .6), y: H * Math.random() * .4, t: now, a: .35 + Math.random() * .3 };
-      if (shoot) {
+      if (!shoots.length && !z && now > nextShoot) shoots.push({ x: W * (.1 + Math.random() * .6), y: H * Math.random() * .4, t: now, a: .35 + Math.random() * .3 });
+      if (shoots.some(s => now - s.t >= 1000)) { shoots = shoots.filter(s => now - s.t < 1000); nextShoot = now + 4000 + Math.random() * 6000; }
+      for (const shoot of shoots) {
         const p = (now - shoot.t) / 1000;
-        if (p >= 1) { shoot = null; nextShoot = now + 5000 + Math.random() * 7000; }
-        else { const d = p * 460, cx = Math.cos(shoot.a), sy = Math.sin(shoot.a), x = shoot.x + cx * d, y = shoot.y + sy * d, l = 130 * Math.sin(p * Math.PI);
+        if (p > 0) { const d = p * 460, cx = Math.cos(shoot.a), sy = Math.sin(shoot.a), x = shoot.x + cx * d, y = shoot.y + sy * d, l = 130 * Math.sin(p * Math.PI);
           const gr = g.createLinearGradient(x, y, x - cx * l, y - sy * l); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)');
           g.globalAlpha = Math.sin(p * Math.PI); g.strokeStyle = gr; g.lineWidth = 2; g.lineCap = 'round';
           g.beginPath(); g.moveTo(x, y); g.lineTo(x - cx * l, y - sy * l); g.stroke(); }
@@ -2976,7 +3104,7 @@ const Motion = (() => {
     requestAnimationFrame(frame);
   }
 
-  /** Redraw the charts that are on screen, so target lines flow and the newest night pulses. */
+  /** Redraw the charts that are on screen, so the newest night pulses and light passes over the bars. */
   function chartLoop() {
     const seen = new IntersectionObserver(es => es.forEach(e => visibleCharts[e.isIntersecting ? 'add' : 'delete'](e.target)));
     $$('canvas[id^="chart-"]').forEach(c => seen.observe(c));
@@ -3013,7 +3141,9 @@ const Motion = (() => {
     const ro = new ResizeObserver(M.segs); $$('.seg').forEach(s => ro.observe(s));
     if (calm) return;
     io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); play(e.target); }), { rootMargin: '0px 0px -7% 0px' });
-    sky(); chartLoop(); pointer();
+    nearIO = new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle('off', !e.isIntersecting); onScreen[e.isIntersecting ? 'add' : 'delete'](e.target); if (touch) e.target.style.setProperty('--rx', '0deg'); }), { rootMargin: '80px' });
+    rowIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('far', e.intersectionRatio < .4)), { root: $('#log'), threshold: [0, .4, .8] });
+    sky(); chartLoop(); pointer(); taps(); M.hello();
   };
   return M;
 })();
