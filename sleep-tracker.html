@@ -82,8 +82,7 @@
     background: radial-gradient(60% 100% at 50% 0%, var(--glow), transparent 70%);
   }
   .card { background: rgb(var(--card-rgb)); border: 1px solid var(--border); border-radius: 20px; transition: background-color .8s ease, border-color .8s ease; }
-  .card-hover { transition: transform .2s ease, border-color .2s ease; }
-  .card-hover:hover { transform: translateY(-2px); border-color: var(--border-hover); }
+  .card-hover:hover { border-color: var(--border-hover); }
 
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 12px;
          padding: .6rem 1rem; font-size: .875rem; font-weight: 600; transition: all .15s ease; white-space: nowrap; }
@@ -100,16 +99,14 @@
   .field:focus { outline: none; border-color: rgb(var(--accent-rgb)); box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / .2); }
   .label { display: block; font-size: .75rem; font-weight: 500; color: #94A3B8; margin-bottom: .35rem; }
 
-  .chip { display: inline-flex; align-items: center; border-radius: 999px; padding: .2rem .6rem; font-size: .72rem; font-weight: 500;
-          background: rgba(99,102,241,.12); color: #A5B4FC; border: 1px solid rgba(99,102,241,.25); }
-  .chip-toggle { cursor: pointer; padding: .4rem .8rem; font-size: .8rem; background: rgba(148,163,184,.06);
-                 color: #94A3B8; border-color: rgb(var(--line-rgb)); transition: all .15s; user-select: none; }
-  .chip-toggle:hover { border-color: var(--border-hover); color: #E2E8F0; }
-  .chip-toggle.on { background: rgb(var(--accent-rgb) / .2); color: #F8FAFC; border-color: rgb(var(--accent-rgb)); }
-
   .seg { display: inline-flex; background: rgb(var(--bg-rgb)); border: 1px solid rgb(var(--line-rgb)); border-radius: 10px; padding: 2px; }
   .seg button { padding: .25rem .65rem; font-size: .75rem; font-weight: 600; color: #94A3B8; border-radius: 8px; transition: all .15s; }
-  .seg button.on { background: rgb(var(--line-rgb)); color: #F8FAFC; }
+  .seg button.on { color: #F8FAFC; }
+  /* The highlight is one pill that slides to the chosen button (--sx/--sw are set by Motion.segs) */
+  .seg { position: relative; }
+  .seg button { position: relative; }
+  .seg::before { content: ''; position: absolute; top: 2px; bottom: 2px; left: 0; width: var(--sw, 0); transform: translateX(var(--sx, 0));
+    background: rgb(var(--line-rgb)); border-radius: 8px; transition: transform .45s cubic-bezier(.34,1.4,.64,1), width .3s ease; }
 
   /* Modals */
   .modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem;
@@ -121,11 +118,11 @@
   .dropzone { border: 1.5px dashed var(--dash); border-radius: 16px; transition: all .2s; cursor: pointer; }
   .dropzone:hover, .dropzone.over { border-color: rgb(var(--accent-rgb)); background: rgb(var(--accent-rgb) / .07); }
 
-  #toast { transition: opacity .25s, transform .25s; }
+  #toast { transition: opacity .25s, transform .5s cubic-bezier(.34,1.56,.64,1); }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-  .fade-up { animation: fadeUp .5s cubic-bezier(.2,.8,.2,1) both; }
-  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .fade-up { animation: fadeUp .5s cubic-bezier(.2,.8,.2,1) backwards; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } }
   .pulse-dot { animation: pulse 2.4s ease-in-out infinite; }
   /* Sleep score hero */
   .score-hero { background: radial-gradient(90% 120% at 0% 0%, var(--hero-a), transparent 60%), radial-gradient(70% 90% at 100% 100%, var(--hero-b), transparent 60%), rgb(var(--card-rgb)); border-color: var(--hero-border); }
@@ -149,6 +146,103 @@
   .rv-spark { position: absolute; left: 50%; top: 32%; width: 8px; height: 8px; border-radius: 9999px; animation: rvBurst 1.4s cubic-bezier(.2,.8,.2,1) forwards; }
   @keyframes rvBurst { from { transform: translate(-50%, -50%) scale(.5); opacity: 1; } to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1); opacity: 0; } }
 
+  /* ═════════ Motion ═════════
+     Three layers: entrances (each card plays once when it is first scrolled into view), slow continuous
+     movement (sky, moon, floating cards, shimmer), and reactions (tilt, ripple, rolling digits).
+     Continuous movement uses the separate translate / rotate / scale properties, so it never fights with `transform`.
+     .wait = not seen yet · .settled = entrance finished, so a re-render doesn't replay it. */
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  body::before { animation: glowDrift 14s ease-in-out infinite alternate; }
+  @keyframes glowDrift { from { translate: -14% -5%; scale: 1; opacity: .75; } to { translate: 14% 8%; scale: 1.2; opacity: 1; } }
+
+  /* Cards: rise in, then float; tilt follows the mouse */
+  .card.fade-up { animation: cardIn .95s cubic-bezier(.16,1,.3,1) backwards, floatY var(--fd, 7s) ease-in-out 1s infinite alternate; }
+  .settled.card.fade-up, .settled > .card.fade-up { animation: floatY var(--fd, 7s) ease-in-out 1s infinite alternate; }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(56px) scale(.94); } }
+  @keyframes floatY { to { translate: 0 -5px; } }
+  #streak-card, #kpis > :nth-child(2), #card-timeline { --fd: 8.6s; }
+  #kpis > :nth-child(3), #row-progress { --fd: 6.2s; }
+  .wait, .wait *, .wait *::before, .wait *::after { animation: none !important; }
+  .wait { opacity: 0 !important; }
+  @media (hover: hover) {
+    .card.fade-up { position: relative; transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: background-color .8s ease, border-color .4s ease, transform .35s ease-out, box-shadow .4s ease; }
+    .card.fade-up::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s ease;
+      background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--accent-rgb) / .13), transparent 70%); }
+    .card.fade-up:hover { border-color: var(--border-hover); box-shadow: 0 22px 50px -30px var(--accent-shadow); }
+    .card.fade-up:hover::after { opacity: 1; }
+  }
+
+  /* Small parts inside a card arrive one after another (--i = position) */
+  .kid { animation: popIn .6s cubic-bezier(.34,1.56,.64,1) calc(.2s + var(--i, 0) * 45ms) backwards; }
+  .settled .kid { animation: none; }
+  @keyframes popIn { from { opacity: 0; transform: translateY(18px) scale(.7); } }
+  .night-row.kid { animation-name: slideIn; animation-timing-function: cubic-bezier(.16,1,.3,1); }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-28px); } }
+  .night-row:hover { transform: translateX(5px); }
+
+  /* Bars grow from the left, then a light runs along them */
+  .overflow-hidden > .h-full { position: relative; overflow: hidden; transform-origin: left; animation: barGrow 1.2s cubic-bezier(.16,1,.3,1) .35s backwards; }
+  .settled .overflow-hidden > .h-full { animation: none; }
+  #sc-details:not(.hidden) .overflow-hidden > .h-full { animation: barGrow .9s cubic-bezier(.16,1,.3,1) .1s backwards; }
+  #sc-details:not(.hidden) > * { animation: fadeUp .45s cubic-bezier(.2,.8,.2,1) backwards; }
+  @keyframes barGrow { from { transform: scaleX(0); } }
+  .overflow-hidden > .h-full::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
+    transform: translateX(-100%); animation: shimmer 3.4s ease-in-out 1.4s infinite; }
+  @keyframes shimmer { 55%, 100% { transform: translateX(100%); } }
+
+  /* Rings: draw, breathe, and a small light in orbit */
+  .ring-in { animation: ringDraw 1.4s cubic-bezier(.2,.8,.2,1) .2s backwards; }
+  .settled .ring-in { animation: none; }
+  .breathe { animation: breathe 4.2s ease-in-out infinite alternate; }
+  @keyframes breathe { to { scale: 1.035; } }
+  .orbit { transform-box: view-box; transform-origin: center; animation: spin 9s linear infinite; }
+  .orbit.slow { animation-duration: 14s; animation-direction: reverse; }
+  @keyframes spin { to { rotate: 360deg; } }
+
+  /* Streak chain: a wave runs through the week, and tonight's dot sends out ripples */
+  .settled #sk-chain > .kid { animation: wave 3.2s ease-in-out calc(var(--i, 0) * .14s) infinite; }
+  @keyframes wave { 0%, 45%, 100% { translate: 0 0; } 20% { translate: 0 -6px; } }
+  #sk-chain .pulse-dot { position: relative; }
+  #sk-chain .pulse-dot::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid rgb(var(--accent-rgb)); animation: ripple 2.4s ease-out infinite; }
+  @keyframes ripple { from { transform: scale(1); opacity: .8; } to { transform: scale(1.7); opacity: 0; } }
+
+  /* Moons and small icons */
+  @keyframes bob { from { translate: 0 1px; rotate: -4deg; } to { translate: 0 -4px; rotate: 4deg; } }
+  .moon { animation: moonFloat 6s ease-in-out infinite alternate; }
+  .moon svg { animation: moonRock 5s ease-in-out infinite alternate; }
+  @keyframes moonFloat { from { box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / 0); } to { translate: 0 -3px; box-shadow: 0 0 26px 2px rgb(var(--accent-rgb) / .45); } }
+  @keyframes moonRock { from { rotate: -14deg; } to { rotate: 12deg; scale: 1.1; } }
+  #coach svg { animation: bob 3.6s ease-in-out infinite alternate; }
+  #rv-icon.rv-in { animation: breathe 2.6s ease-in-out 1.2s infinite alternate; }
+
+  /* Buttons */
+  .btn { position: relative; overflow: hidden; }
+  .btn:hover { translate: 0 -1px; }
+  .btn-primary::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 45%; pointer-events: none; transform: translateX(-160%) skewX(-18deg);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent); animation: sheen 5.5s ease-in-out 2s infinite; }
+  @keyframes sheen { 28%, 100% { transform: translateX(380%) skewX(-18deg); } }
+  .btn svg { transition: rotate .6s cubic-bezier(.34,1.56,.64,1), translate .3s ease; }
+  #btn-settings:hover svg { rotate: 120deg; }
+  #btn-log:hover svg { rotate: 90deg; }
+  #btn-import:hover svg { translate: 0 -3px; }
+  .btn-ripple { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: rgba(255,255,255,.4); pointer-events: none; animation: btnRipple .65s ease-out forwards; }
+  @keyframes btnRipple { to { transform: scale(26); opacity: 0; } }
+
+  /* Countdown digits, lists that rebuild, and dialogs */
+  .rd { display: inline-block; }
+  .rd-in { animation: rollIn .42s cubic-bezier(.34,1.4,.64,1); }
+  @keyframes rollIn { from { transform: translateY(-.42em); opacity: 0; } }
+  #wd-steps > *, #ns-steps > * { animation: slideIn .6s cubic-bezier(.16,1,.3,1) backwards; }
+  #wd-steps > :nth-child(2), #ns-steps > :nth-child(2) { animation-delay: .1s; }
+  #wd-steps > :nth-child(3), #ns-steps > :nth-child(3) { animation-delay: .2s; }
+  .modal .panel { transform: translateY(40px) scale(.92); transition: transform .5s cubic-bezier(.34,1.4,.64,1); }
+  .modal.open .panel > * { animation: fadeUp .5s cubic-bezier(.2,.8,.2,1) backwards; }
+  .modal.open .panel > :nth-child(2) { animation-delay: .06s; }
+  .modal.open .panel > :nth-child(3) { animation-delay: .12s; }
+  .modal.open .panel > :nth-child(n+4) { animation-delay: .18s; }
+  .dropzone svg { animation: bob 2.6s ease-in-out infinite alternate; }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
@@ -160,7 +254,7 @@
 <!-- ───────────── Night screen: from wind-down until morning the app shows only this ───────────── -->
 <div id="night-screen" class="hidden fixed inset-0 z-40 overflow-y-auto" style="background:radial-gradient(80% 60% at 50% 0%, var(--glow), transparent 70%), rgb(var(--bg-rgb))">
   <div class="min-h-full max-w-md mx-auto px-6 py-10 flex flex-col justify-center text-center">
-    <div class="w-12 h-12 mx-auto rounded-2xl bg-accent/15 border border-accent/30 grid place-items-center mb-6">
+    <div class="moon w-12 h-12 mx-auto rounded-2xl bg-accent/15 border border-accent/30 grid place-items-center mb-6">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="rgb(var(--accent-rgb))"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
     </div>
     <p id="ns-label" class="text-xs uppercase tracking-[.2em] text-muted font-semibold"></p>
@@ -187,12 +281,15 @@
   </div>
 </div>
 
+<!-- Moving night sky behind everything (drawn by Motion) -->
+<canvas id="sky" aria-hidden="true"></canvas>
+
 <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-16">
 
   <!-- ───────────── Header ───────────── -->
   <header class="flex items-center justify-between gap-3 py-5 sm:py-7">
     <div class="flex items-center gap-3 min-w-0">
-      <div class="w-10 h-10 shrink-0 rounded-xl bg-accent/15 border border-accent/30 grid place-items-center">
+      <div class="moon w-10 h-10 shrink-0 rounded-xl bg-accent/15 border border-accent/30 grid place-items-center">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="#6366F1"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
       </div>
       <div class="min-w-0">
@@ -218,7 +315,6 @@
   <!-- ───────────── Sample-data banner ───────────── -->
   <p id="sync-status" class="flex items-center gap-2 text-xs text-muted -mt-2 mb-4 min-w-0"></p>
   <div id="sync-banner" class="hidden"></div>
-  <div id="tag-prompt" class="hidden"></div>
   <div id="sample-banner" class="hidden mb-5 rounded-2xl border border-accent/30 bg-accent/10 px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
     <div class="flex items-start gap-3 flex-1">
       <span class="mt-1.5 w-2 h-2 rounded-full bg-accent pulse-dot shrink-0"></span>
@@ -294,7 +390,7 @@
 
     <!-- Empty state (shown instead of the charts when there are no nights) -->
     <div id="empty-state" class="hidden card lg:col-span-2 p-8 sm:p-12 text-center flex flex-col items-center justify-center">
-      <div class="w-14 h-14 rounded-2xl bg-accent/15 border border-accent/30 grid place-items-center mb-4">
+      <div class="moon w-14 h-14 rounded-2xl bg-accent/15 border border-accent/30 grid place-items-center mb-4">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="#6366F1"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
       </div>
       <h2 class="text-lg font-semibold">No nights logged yet</h2>
@@ -307,9 +403,9 @@
     </div>
   </section>
 
-  <!-- ───────────── Duration chart + Insights ───────────── -->
-  <section id="row-duration" class="grid lg:grid-cols-3 gap-4 mb-4">
-    <div class="card p-5 sm:p-6 lg:col-span-2 fade-up">
+  <!-- ───────────── Duration chart ───────────── -->
+  <section id="row-duration" class="mb-4">
+    <div class="card p-5 sm:p-6 fade-up">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-1">
         <div>
           <h2 class="text-sm font-semibold">Time Asleep</h2>
@@ -322,12 +418,6 @@
         <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#EF4444"></i>Red night</span>
       </div>
       <div class="relative h-64 sm:h-72"><canvas id="chart-duration"></canvas></div>
-    </div>
-
-    <div class="card p-5 sm:p-6 fade-up flex flex-col">
-      <h2 class="text-sm font-semibold mb-1">Habit Insights</h2>
-      <p class="text-xs text-muted mb-4">Which habits go with nights that get a check.</p>
-      <div id="insights" class="flex-1"></div>
     </div>
   </section>
 
@@ -389,11 +479,6 @@
         </div>
       </div>
     </div>
-    <div class="mt-4">
-      <span class="label">Habits &amp; factors</span>
-      <div id="nm-tags" class="flex flex-wrap gap-2"></div>
-      <input id="nm-newtag" type="text" maxlength="24" placeholder="Add a custom tag and press Enter" class="field mt-3 !py-2 !text-sm">
-    </div>
     <p id="nm-error" class="hidden text-sm text-warn mt-3"></p>
     <div class="flex items-center gap-2 mt-5">
       <button id="nm-delete" class="btn btn-danger hidden">Delete</button>
@@ -426,7 +511,7 @@
       <div class="mt-2 space-y-2 text-xs leading-relaxed">
         <p>Any export with one row per sleep segment works. In the iOS Shortcuts app: <span class="text-slate-300">Find Health Samples</span> (type: Sleep) → save <span class="text-slate-300">Start Date</span>, <span class="text-slate-300">End Date</span> and <span class="text-slate-300">Value</span> as CSV or JSON.</p>
         <p>Columns are detected automatically. Recognised stages: Core, Deep, REM, Asleep, In Bed, Awake. Segments from the same night are merged into one summary, and naps are ignored.</p>
-        <p>Also accepted: Health Auto Export sleep summaries and backups exported from this app. Re-importing a night replaces it but keeps your tags.</p>
+        <p>Also accepted: Health Auto Export sleep summaries and backups exported from this app. Re-importing a night replaces it.</p>
         <p><span class="text-slate-300">One-tap sync from iPhone:</span> a Shortcut can open this page with the data attached as <span class="text-slate-300">#import=</span> followed by the same CSV, Base64-encoded. The nights are imported automatically and removed from the address bar. The data after # never leaves your phone.</p>
       </div>
     </details>
@@ -492,7 +577,8 @@
              5 importer · 6 rendering · 7 charts · 8 wind-down · 9 modals
    A "night" is { date, bed, wake, asleepMin, stages, tags, source } where
    `date` is the local YYYY-MM-DD of the morning you woke up and bed/wake
-   are epoch milliseconds.
+   are epoch milliseconds. `tags` is left over from the removed habit feature: it is never shown or
+   used, only carried along so older backups and saved nights lose nothing.
    ════════════════════════════════════════════════════════════════════ */
 
 /* ───────────── 1. Helpers ───────────── */
@@ -529,12 +615,11 @@ const DEFAULTS = {
   bufferMin: 15,       // streak counts nights ≥ goal − buffer (7h 45m)
   toleranceMin: 30,    // ± window that counts as "on schedule"
   windDownMin: 60,     // dim lights this long before bedtime
-  tags: ['Late Caffeine', 'Workout', 'Screens Late', 'Magnesium', 'Alcohol'],
   ladderDefaultOff: true,  // marks setups created after the bedtime ladder became opt-in
   latency15: true          // marks setups created after the default time to fall asleep became 15 min
 };
-let state = { nights: [], settings: { ...DEFAULTS, tags: [...DEFAULTS.tags] }, isSample: false, pledges: {} };
-const ui = { range: 14, editing: null, modalTags: new Set(), asleepTouched: false };
+let state = { nights: [], settings: { ...DEFAULTS }, isSample: false, pledges: {} };
+const ui = { range: 14, editing: null, asleepTouched: false };
 
 const S = () => state.settings;
 /** Target wake and bedtime as minutes-of-day. */
@@ -596,7 +681,6 @@ function load() {
       state = { nights: (Array.isArray(s.nights) ? s.nights : []).map(cleanNight).filter(Boolean),
                 settings: { ...DEFAULTS, ...(s.settings || {}) }, isSample: !!s.isSample,
                 pledges: s.pledges && typeof s.pledges === 'object' ? s.pledges : {}, lastSync: s.lastSync || null };
-      if (!Array.isArray(state.settings.tags)) state.settings.tags = [...DEFAULTS.tags];
       // The bedtime ladder is now off by default; switch it off once for setups where it was switched on automatically
       if (!(s.settings || {}).ladderDefaultOff) { if (state.settings.ladder) state.settings.ladder.on = false; state.settings.ladderDefaultOff = true; }
       // The default time to fall asleep went from 20 to 15 min; move saved setups that still had the old default, once
@@ -610,7 +694,7 @@ function load() {
   loadSample();
 }
 function loadSample() {
-  state = { nights: sampleNights(), settings: { ...S(), tags: [...new Set([...DEFAULTS.tags, ...(S().tags || [])])] }, isSample: true, pledges: {} };
+  state = { nights: sampleNights(), settings: { ...S() }, isSample: true, pledges: {} };
   save();
 }
 /** Validate/normalise a night object (used for storage and backup imports). */
@@ -627,26 +711,23 @@ function cleanNight(n) {
 }
 
 /* ───────────── 3. Sample data (14 nights ending today) ─────────────
-   [bedtime offset vs 22:40, wake offset vs 07:00, minutes awake, tags] */
+   [bedtime offset vs 22:40, wake offset vs 07:00, minutes awake] */
 const SAMPLE = [
-  [5, 0, 22, ['Magnesium']], [50, 10, 25, ['Screens Late']], [-10, -5, 18, ['Workout', 'Magnesium']],
-  [95, 5, 30, ['Late Caffeine', 'Screens Late']], [15, 0, 20, []], [130, 75, 35, ['Alcohol']],
-  [60, 90, 24, ['Workout']], [0, 5, 20, ['Magnesium']], [40, 0, 28, ['Late Caffeine']],
-  [-15, 0, 19, ['Workout', 'Magnesium']], [70, 10, 26, ['Screens Late']], [-5, 5, 21, ['Magnesium']],
-  [10, 0, 17, ['Workout']], [-20, 10, 24, []]
+  [5, 0, 22], [50, 10, 25], [-10, -5, 18], [95, 5, 30], [15, 0, 20], [130, 75, 35], [60, 90, 24],
+  [0, 5, 20], [40, 0, 28], [-15, 0, 19], [70, 10, 26], [-5, 5, 21], [10, 0, 17], [-20, 10, 24]
 ];
 function sampleNights() {
   const today = new Date();
   if (today.getHours() < 9) today.setDate(today.getDate() - 1);   // before 9am, "last night" isn't over yet
   today.setHours(0, 0, 0, 0);
-  return SAMPLE.map(([bo, wo, awake, tags], i) => {
+  return SAMPLE.map(([bo, wo, awake], i) => {
     const wakeDay = new Date(today); wakeDay.setDate(today.getDate() - (SAMPLE.length - 1 - i));
     const wake = new Date(wakeDay); wake.setHours(7, wo, 0, 0);
     const bed = new Date(wakeDay); bed.setDate(bed.getDate() - 1); bed.setHours(22, 40 + bo, 0, 0);
     const asleep = Math.round((wake - bed) / 60000) - awake;
     const deep = Math.round(asleep * (0.14 + (i % 4) * 0.012)), rem = Math.round(asleep * (0.21 + (i % 3) * 0.015));
     return { date: dateKey(wakeDay), bed: bed.getTime(), wake: wake.getTime(), asleepMin: asleep,
-             stages: { core: asleep - deep - rem, deep, rem, awake }, tags: [...tags], source: 'sample' };
+             stages: { core: asleep - deep - rem, deep, rem, awake }, tags: [], source: 'sample' };
   });
 }
 
@@ -780,18 +861,6 @@ function tonight() {
            key: dateKey(new Date(wake)), prevKey: dateKey(new Date(wake - DAY)), prevWake: wake - DAY };
 }
 
-/** Per-tag goal hit-rate vs nights without the tag (needs ≥ 2 tagged nights). */
-function tagStats() {
-  const ns = state.nights, out = [];
-  for (const tag of new Set(ns.flatMap(n => n.tags || []))) {
-    const w = ns.filter(n => (n.tags || []).includes(tag)), wo = ns.filter(n => !(n.tags || []).includes(tag));
-    if (w.length < 2 || !wo.length) continue;
-    const rate = a => a.filter(goalHit).length / a.length, avg = a => a.reduce((s, n) => s + n.asleepMin, 0) / a.length;
-    out.push({ tag, n: w.length, rate: rate(w), base: rate(wo), lift: rate(w) - rate(wo), avgDiff: avg(w) - avg(wo) });
-  }
-  return out.sort((a, b) => b.lift - a.lift || b.avgDiff - a.avgDiff);
-}
-
 /* ───────────── 4b. Coach ─────────────
    A library of pre-written notes. Each rule is R(weight, tone, when, ...messages).
    Every rule whose `when(c)` is true is a candidate; the highest weight wins, so the
@@ -801,9 +870,8 @@ const COACH = [];
 const R = (w, tone, when, ...msgs) => COACH.push({ w, tone, when, msgs });
 const D = fmtDur, A = Math.abs, pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const lateEarly = v => `${A(v)}m ${v > 0 ? 'late' : 'early'}`;
-const hasTag = (c, t) => c.L.tags.some(x => x.toLowerCase() === t.toLowerCase());
 
-/** Everything the rules can look at: time of day, last night, streaks, trends, tags, pledges. */
+/** Everything the rules can look at: time of day, last night, streaks, trends, pledges. */
 function coachCtx() {
   const ns = sortedNights(), s = S(), t = targets(), tn = tonight(), now = tn.now, tol = s.toleranceMin;
   const lad = s.ladder || {}, lp = ladderProgress();
@@ -825,7 +893,7 @@ function coachCtx() {
   const m = ui.metrics || computeMetrics();
   const info = n => { const d = deviations(n), sc = sleepScore(n);
     return { date: n.date, asleep: n.asleepMin, short: goalFor(n) - n.asleepMin, hit: n.asleepMin >= okFor(n), ok: goalHit(n),   // hit = enough sleep · ok = earned a check (streak) full: n.asleepMin >= goalFor(n), sched: onSchedule(n),
-      bedDev: d.bed, wakeDev: d.wake, awake: sc.awake, score: sc.total, tags: n.tags || [], bedClock: fmtTime(n.bed), wakeClock: fmtTime(n.wake),
+      bedDev: d.bed, wakeDev: d.wake, awake: sc.awake, score: sc.total, bedClock: fmtTime(n.bed), wakeClock: fmtTime(n.wake),
       inBed: Math.round((n.wake - n.bed) / 60000), eff: Math.round(n.asleepMin / Math.max(1, (n.wake - n.bed) / 60000) * 100),
       afterMid: t.bed > 720 && minOfDay(n.bed) < 300, parts: sc, red: redReasons(n),
       deepPct: n.stages ? Math.round(n.stages.deep / n.asleepMin * 100) : null, remPct: n.stages ? Math.round(n.stages.rem / n.asleepMin * 100) : null }; };
@@ -840,7 +908,9 @@ function coachCtx() {
   c.lateMiss = L.hit && !L.ok && !L.red.length;                                                     // enough sleep, but too late for a check
 
   const w7 = all.filter(x => dayDiff(L.date, x.date) < 7);
-  c.w7 = w7.length; c.hits7 = w7.filter(x => x.ok).length; c.red7 = w7.filter(x => x.red.length).length;
+  c.w7 = w7.length; c.hits7 = w7.filter(x => x.ok).length;
+  const pw7 = all.filter(x => { const d = dayDiff(L.date, x.date); return d >= 7 && d < 14; });
+  c.hitsPrev7 = pw7.length >= 5 ? pw7.filter(x => x.ok).length : null;                              // the week before, for "better than last week" c.red7 = w7.filter(x => x.red.length).length;
   c.redList = L.red.join(', ');
   let ri = all.length - 1; c.sinceRed = 0; while (ri >= 0 && !all[ri].red.length) { c.sinceRed++; ri--; }   // clean nights since the last red one
   c.everRed = ri >= 0;
@@ -859,12 +929,6 @@ function coachCtx() {
   const isWk = x => [0, 6].includes(keyToDate(x.date).getDay()), wk = all.filter(isWk), wd = all.filter(x => !isWk(x));
   c.weekendShift = wk.length >= 2 && wd.length >= 3 ? Math.round(avg2(wk.map(x => x.wakeDev)) - avg2(wd.map(x => x.wakeDev))) : 0;
   c.lastPledge = null;
-
-  const ts = tagStats(), pct = v => Math.round(v * 100);
-  const tb = ts[0] && ts[0].lift > 0 ? ts[0] : null, tw = ts.length && ts[ts.length - 1].lift < 0 ? ts[ts.length - 1] : null;
-  c.tagBest = tb && { name: tb.tag, rate: pct(tb.rate), base: pct(tb.base) };
-  c.tagWorst = tw && { name: tw.tag, rate: pct(tw.rate), base: pct(tw.base), less: Math.max(0, Math.round(-tw.avgDiff)) };
-  c.hasWorst = !!tw && L.tags.includes(tw.tag); c.hasBest = !!tb && L.tags.includes(tb.tag);
 
   const MILES = [3, 7, 14, 21, 30, 60, 100, 180, 365];
   c.mile = L.ok && MILES.includes(c.streak) ? c.streak : 0; c.next = MILES.find(x => x > c.streak) || c.streak + 1; c.left = c.next - c.streak;
@@ -901,6 +965,10 @@ function coachCtx() {
   c.debtDelta = P ? c.debt - all.filter(x => { const d = dayDiff(P.date, x.date); return d >= 0 && d < 7; }).reduce((a, x) => a + x.asleep - (s.goalMin - s.bufferMin), 0) : 0;   // same 7h 45m line as the debt itself
   c.hitRateAll = Math.round(all.filter(x => x.ok).length / all.length * 100);
   const m30 = all.filter(x => dayDiff(L.date, x.date) < 30); c.hits30 = m30.filter(x => x.ok).length;
+  // For constructive notes: the exact reason last night missed, and what is still true after a miss
+  c.why = L.ok ? '' : noCheckWhy(ns[ns.length - 1]);
+  c.kept = `${c.hits30} check${c.hits30 === 1 ? '' : 's'} in your last ${m30.length} nights`;
+  c.move = nextMove(c);
   c.worstDow = null; c.tonightWorst = false;
   if (all.length >= 21) {                                                 // which evening of the week sleeps worst
     const g = {}; all.forEach(x => { const k = (keyToDate(x.date).getDay() + 6) % 7; (g[k] = g[k] || []).push(x.asleep); });
@@ -918,7 +986,7 @@ R(100, 'info', c => c.n === 0,
 /* — Past the streak deadline (the most urgent state) — */
 R(99, 'warn', c => c.phase === 'over' && c.possible < 300,
   c => `At most ${D(c.possible)} of sleep is left tonight. Tomorrow will hurt either way; stop making it worse. Lights out now, and still get up at ${c.wake}.`,
-  c => `You're down to ${D(c.possible)} possible. This night is a loss. Cut it here: screen off, eyes shut, alarm stays at ${c.wake}.`);
+  c => `You're down to ${D(c.possible)} possible. That's still worth protecting. Screen off, eyes shut, alarm stays at ${c.wake}, and tomorrow you start clean.`);
 R(98, 'warn', c => c.phase === 'over' && c.pledged,
   c => `You pledged ${c.bed}. That pledge is broken. The only thing left to decide is how badly: every minute you stay up comes straight out of ${D(c.possible)}.`,
   c => `Your word was ${c.bed} and it's long gone. Limit the damage. Put this down and sleep.`);
@@ -929,13 +997,13 @@ R(96, 'warn', c => c.phase === 'over' && c.streak >= 1,
   c => `The deadline was ${c.deadline}. Your ${c.streak}-night streak breaks tonight unless you sleep in, and sleeping in wrecks tomorrow night. Take the ${D(c.possible)} you can still get.`,
   c => `Past the point of saving the streak cleanly. Asleep now you'd get ${D(c.possible)}. Every minute here makes that number smaller.`);
 R(95.5, 'warn', c => c.phase === 'over' && c.missRun >= 2,
-  c => `This is about to be short night number ${c.missRun + 1} in a row. Nothing on this screen is worth that. Sleep.`,
-  c => `${c.missRun} short nights behind you and you're awake past ${c.deadline} again. The pattern only breaks when you close this.`);
+  c => `This would be night ${c.missRun + 1} in a row without a check. You can't save the check any more, but you can make it a smaller miss. Sleep now.`,
+  c => `${c.missRun} nights without a check behind you and you're awake past ${c.deadline} again. The run gets easier to break the moment you close this.`);
 R(95.2, 'warn', c => c.phase === 'over' && c.debt <= -120,
   c => `You're already ${D(c.debt)} in debt this week and adding to it by the minute. Stop the bleeding: bed, now.`);
 R(95, 'warn', c => c.phase === 'over',
   c => `It's past ${c.deadline}, so a full night is off the table. You can still get ${D(c.possible)}. Take it.`,
-  c => `Too late for 8 hours, not too late for ${D(c.possible)}. Each minute awake costs exactly one minute of it.`);
+  c => `Too late for a full night, not too late for ${D(c.possible)}. Each minute awake costs exactly one minute of it.`);
 
 /* — Past bedtime, streak still saveable — */
 R(94, 'warn', c => c.phase === 'late' && c.pledged,
@@ -964,10 +1032,10 @@ R(88.5, 'info', c => c.phase === 'wind' && c.pledged,
   c => `Wind-down has started and you gave your word: in bed by ${c.bed}. ${c.toBed} minutes. Screens away now.`,
   c => `You pledged ${c.bed}. ${c.toBed} minutes left to keep it. Start moving toward bed.`);
 R(88.2, 'warn', c => c.phase === 'wind' && c.missRun >= 3,
-  c => `${c.missRun} short nights in a row. Tonight is where that ends, and it ends by being in bed in ${c.toBed} minutes. Nothing else.`);
+  c => `${c.missRun} nights in a row without a check. Tonight can end that, and it only takes one thing: in bed in ${c.toBed} minutes.`);
 R(88, 'warn', c => c.phase === 'wind' && !c.L.hit,
   c => `Last night was ${D(c.L.short)} short. Tonight is the repayment, and it starts now: screens off, in bed by ${c.bed}.`,
-  c => `You're running on ${D(c.L.asleep)}. Your body wants this night badly. Don't negotiate with it: ${c.toBed} minutes to bed.`);
+  c => `You're running on ${D(c.L.asleep)}. Good news: that sleep pressure makes falling asleep easy tonight. Use it: ${c.toBed} minutes to bed.`);
 R(87.8, 'info', c => c.phase === 'wind' && c.sunNight,
   c => `Sunday night decides how Monday feels. ${c.toBed} minutes to be in bed. Start the week ahead, not behind.`);
 R(87.6, 'info', c => c.phase === 'wind' && c.friNight,
@@ -998,13 +1066,10 @@ R(79, 'info', c => c.phase === 'evening' && c.streak > 0 && c.left === 1,
   c => `One more night and you hit ${c.next}. Plan the evening around it: lights down at ${c.dim}, in bed by ${c.bed}.`);
 R(78.5, 'info', c => c.phase === 'evening' && c.record,
   c => `${pl(c.streak, 'night')} is your best ever. Tonight you either set a new record or go back to zero. Dim the lights at ${c.dim}.`);
-R(78, 'warn', c => c.phase === 'evening' && c.tagWorst && /caffeine|coffee|alcohol|screen|meal|sugar|nap/i.test(c.tagWorst.name),
-  c => `Your own data: on ${c.tagWorst.name} nights you hit your goal only ${c.tagWorst.rate}% of the time, against ${c.tagWorst.base}% otherwise. Tonight you still get to choose.`,
-  c => `${c.tagWorst.name} costs you about ${D(c.tagWorst.less)} of sleep per night it happens. There's still time for that not to be tonight.`);
 R(77.5, 'warn', c => c.phase === 'evening' && c.lost >= 3,
-  c => `Yesterday you lost a ${c.lost}-night streak. The rebuild starts tonight, and night 1 is the hardest to take seriously. Lights down at ${c.dim}.`);
+  c => `Last night ended a ${c.lost}-night streak (${c.why}). Tonight is the comeback.\nYou already know this routine works: it carried you ${c.lost} nights. Rebuilding is faster than building, because nothing has to be invented. Lights down at ${c.dim}, in bed by ${c.bed}.`);
 R(77, 'warn', c => c.phase === 'evening' && c.missRun >= 2,
-  c => `${c.missRun} short nights running. Don't plan anything for after ${c.dim} tonight. This evening has one job.`);
+  c => `${c.missRun} nights running without a check. Keep tonight simple: nothing planned after ${c.dim}, so the evening only has one job.`);
 R(76.5, 'warn', c => c.phase === 'evening' && c.debt <= -180,
   c => `You're ${D(c.debt)} down on the week. You can't repay it in one night, but you can stop it growing: in bed by ${c.bed}, no exceptions.`);
 R(76, 'info', c => c.phase === 'evening' && !c.pledged && c.lastPledge === 'kept',
@@ -1018,7 +1083,7 @@ R(74.5, 'info', c => c.phase === 'evening' && c.friNight,
 R(74.3, 'info', c => c.phase === 'evening' && c.satNight && c.weekendShift >= 45,
   c => `On weekends you get up about ${c.weekendShift}m later than on weekdays. That's jet lag you give yourself. Keep tonight and tomorrow morning on schedule.`);
 R(74, 'info', c => c.phase === 'evening' && c.sunNight,
-  c => `Sunday evening sets up the whole week. Last caffeine is already behind you, lights down at ${c.dim}, bed at ${c.bed}.`);
+  c => `Sunday evening sets up the whole week. Lights down at ${c.dim}, bed at ${c.bed}.`);
 R(73.5, 'warn', c => c.phase === 'evening' && c.bedLater3,
   c => `Your bedtime has slid later three nights running. Tonight is where you pull it back: start winding down at ${c.dim}, not after.`);
 R(73, 'warn', c => c.phase === 'evening' && !c.L.hit,
@@ -1026,32 +1091,32 @@ R(73, 'warn', c => c.phase === 'evening' && !c.L.hit,
 R(72, 'info', c => c.phase === 'evening' && c.streak >= 1,
   c => `${pl(c.streak, 'night')} so far. Lights down at ${c.dim}, in bed by ${c.bed}, and tomorrow it's ${c.streak + 1}.`);
 R(71, 'info', c => c.phase === 'evening',
-  c => `Evening checklist: no more caffeine, lights down at ${c.dim}, in bed by ${c.bed}.`,
+  c => `Evening checklist: lights down at ${c.dim}, in bed by ${c.bed}.`,
   c => `In ${D(c.toDim)} your wind-down starts. Finish the things that need a bright screen before then.`);
 
 /* — Review of last night: streak events — */
 R(70, 'warn', c => !c.night && !c.L.hit && c.lost >= 1 && c.thr - c.L.asleep <= 15,
-  c => `You lost a ${c.lost}-night streak by ${c.thr - c.L.asleep} minutes. That's one video, one more scroll. Remember this number tonight.`,
+  c => `You missed night ${c.lost + 1} by just ${c.thr - c.L.asleep} minutes.\nThat's frustrating, and it's also the best kind of miss: you were almost there, so the fix is tiny. Start the evening routine ${Math.max(10, c.thr - c.L.asleep)} minutes sooner tonight and that gap disappears.`,
   c => `${c.thr - c.L.asleep} minutes. That's all that separated you from night ${c.lost + 1}. Going to bed a quarter of an hour sooner would have saved it.`);
 /* — Fresh start (Monday / 1st of the month) and identity — */
 R(66.9, 'good', c => !c.night && c.identNew,
-  c => `You're ${c.identText}. ${c.ident.k} of your last 10 nights.\nThat's not a goal any more, it's a description. People keep habits that match who they think they are, so let this one be true about you.`,
+  c => `You're ${c.identText}. ${c.ident.k} of your last 10 nights.\nThat's not a goal any more, it's a description. Let it stay true tonight.`,
   c => `Officially ${c.identText}: ${c.ident.k} of 10.\nNot because of one great night, because of ten ordinary ones. Keep being that person tonight.`);
 R(66.8, 'good', c => c.fresh && c.n >= 3,
   c => c.freshMonth
-    ? (c.checks7 >= 5 ? `New month. You're carrying ${c.checks7} checks from last week into it.\nFresh starts work best when you bring the good habits along. Same bedtime, same alarm, new page.`
-                      : `New month. Clean slate.\nWhatever last month was, it's closed. The best moment to reset a habit is a date like today. In bed by ${c.bed}, up at ${c.wake}, and day 1 of the month counts.`)
+    ? (c.checks7 >= 5 ? `New month. You're carrying ${c.checks7} checks from last week into it.\nFresh starts work best when you bring the good parts along. Same bedtime, same alarm, new page.`
+                      : `New month. Clean slate.\nWhatever last month was, it's closed. The best moment for a reset is a date like today. In bed by ${c.bed}, up at ${c.wake}, and day 1 of the month counts.`)
     : (c.checks7 >= 5 ? `New week. Last week you got ${c.checks7} checks out of 7.\nThat's the standard now. Monday night sets the tone for the whole week: in bed by ${c.bed}.`
-                      : `New week. Clean slate.\nLast week had ${c.checks7} check${c.checks7 === 1 ? '' : 's'}, and it's over. People stick to new habits best when they start at a fresh line like a Monday. Tonight is night 1 of a better week: in bed by ${c.bed}.`));
+                      : `New week. Clean slate.\nLast week had ${c.checks7} check${c.checks7 === 1 ? '' : 's'}, and it's over. New starts hold best when they begin at a fresh line like a Monday. Tonight is night 1 of a better week: in bed by ${c.bed}.`));
 R(69.5, 'warn', c => !c.night && c.lost >= 14,
-  c => `A ${c.lost}-night streak ended last night. That's two weeks and more of discipline. It should sting. Use it: tonight is night 1.`);
+  c => `Your ${c.lost}-night streak ended last night (${c.why}).\nThe counter went back to zero, but the person who did ${c.lost} nights in a row didn't. You still have ${c.kept}, and the routine you used for two weeks still works. People who treat a slip as a blip get back on track far faster than people who treat it as proof. Tonight's move: ${c.move.text}`);
 R(69, 'warn', c => !c.night && c.lost >= 7,
-  c => `Your ${c.lost}-night streak is gone. One short night (${D(c.L.asleep)}) took what a week built. Start again tonight, before the habit cools.`);
+  c => `Your ${c.lost}-night streak ended: ${c.why}.\nThat's one night against ${c.lost} good ones, and what you built hasn't gone anywhere. The streak restarts the moment you get a check, so the fastest way back is tonight. ${c.move.text.charAt(0).toUpperCase() + c.move.text.slice(1)}`);
 R(68.5, 'good', c => !c.night && c.mile === 365, c => `365 nights. A full year of protecting your sleep. This isn't a streak any more, it's who you are.`);
 R(68.4, 'good', c => !c.night && c.mile === 180, c => `180 nights. Half a year. Most people can't manage one week of this.`);
 R(68.3, 'good', c => !c.night && c.mile === 100, c => `One hundred nights in a row. Triple digits. Do not let an ordinary evening take this from you.`);
 R(68.2, 'good', c => !c.night && c.mile === 60, c => `60 nights. Two months of full sleep. Your baseline energy now is what "normal" was supposed to feel like.`);
-R(68.1, 'good', c => !c.night && c.mile === 30, c => `30 nights. A whole month without a short night. That's a habit now, and habits are worth defending.`);
+R(68.1, 'good', c => !c.night && c.mile === 30, c => `30 nights. A whole month without a short night. That's worth defending.`);
 R(68, 'good', c => !c.night && c.mile === 21, c => `21 nights. Three weeks straight. The longer this gets, the more a single late night costs you.`);
 R(67.9, 'good', c => !c.night && c.mile === 14, c => `Two weeks in a row. You've proven it wasn't luck. Next mark: 21.`);
 R(67.8, 'good', c => !c.night && c.mile === 7, c => `A full week of goal nights. Seven for seven. This is where it starts to feel different in the afternoon.`,
@@ -1059,15 +1124,15 @@ R(67.8, 'good', c => !c.night && c.mile === 7, c => `A full week of goal nights.
 R(67.7, 'good', c => !c.night && c.mile === 3, c => `Three in a row. A streak becomes real at three, because now there's something to lose.`,
   c => `Night three done. Small number, but it's the one where most people stop. Next mark: 7.`);
 R(67, 'warn', c => !c.night && c.lost >= 3,
-  c => `The ${c.lost}-night streak ended last night at ${D(c.L.asleep)}. Back to zero. The fastest way to stop minding is to make tonight night 1.`);
+  c => `The ${c.lost}-night streak ended last night: ${c.why}.\nNot a disaster, just information: now you know exactly what tipped it. Tonight's move: ${c.move.text}`);
 R(66.5, 'warn', c => !c.night && c.missRun >= 7,
-  c => `${c.missRun} short nights in a row. This isn't a bad patch any more, it's your current normal. Pick one thing to change tonight: be in bed at ${c.bed}.`);
+  c => `${c.missRun} nights in a row without a check.\nAfter this long it's not about willpower; something in the evening keeps getting in the way, and that's fixable. Don't try to fix everything. Pick the single move below and do only that tonight: ${c.move.text}`);
 R(66.2, 'warn', c => !c.night && c.L.asleep < 300,
-  c => `${D(c.L.asleep)} last night. Under five hours impairs you about as much as a couple of drinks. Be careful today, and be in bed on time tonight.`);
+  c => `${D(c.L.asleep)} last night. Under five hours slows your reactions a lot. Be careful today, and be in bed on time tonight.`);
 R(66, 'good', c => !c.night && c.w7 === 7 && c.hits7 === 7,
   c => `Seven out of seven this week. A perfect week. Now the only way is to keep it or lose it.`);
 R(65.5, 'warn', c => !c.night && c.missRun >= 4,
-  c => `${c.missRun} short nights running. Each one makes the next evening harder to control. Break the run tonight, even if it's the only thing you do right today.`);
+  c => `${c.missRun} nights running without a check. The last one: ${c.why}.\nYou don't need a perfect night to break the run, just one that gets the check. Tonight's move: ${c.move.text}`);
 R(65, 'good', c => !c.night && c.bestScore && c.L.score >= 80,
   c => `${c.L.score}: your best sleep score on record. Look at what yesterday evening looked like and copy it tonight.`);
 R(64.5, 'warn', c => !c.night && c.worstScore,
@@ -1076,11 +1141,11 @@ R(64, 'good', c => !c.night && c.record && c.L.ok,
   c => `${pl(c.streak, 'night')}: a personal record. Every night from here is new ground, and every night has more to lose.`,
   c => `You've never had a streak this long. ${c.streak} and counting. Guard tonight like it matters, because now it does.`);
 R(63.8, 'warn', c => !c.night && c.missRun === 3,
-  c => `Three short nights in a row. This is exactly where a slip turns into a slide. Tonight, ${c.bed}, no exceptions.`);
+  c => `Three nights in a row without a check. This is the point where a slip can turn into a slide, and also the easiest point to stop it.\nLast night: ${c.why}. Tonight's move: ${c.move.text}`);
 R(63.5, 'warn', c => !c.night && c.bedLater3,
   c => `Your bedtime has drifted later three nights running: ${c.l3.map(x => x.bedClock).join(', then ')}. Unchecked, tomorrow is later still. Pull it back tonight.`);
 R(63, 'good', c => !c.night && c.comeback,
-  c => `Back on the board after ${c.missBefore} short nights. That first one is the hardest. Night 2 tonight.`,
+  c => `Back on the board after ${c.missBefore} nights without a check. That first one is the hardest, and you did it. Night 2 tonight.`,
   c => `You broke a run of ${c.missBefore} misses with ${D(c.L.asleep)}. That's how every streak starts.`);
 R(62.5, 'warn', c => !c.night && c.L.bedDev > 120,
   c => `In bed at ${c.L.bedClock}, ${D(c.L.bedDev)} after your target. No morning routine can rescue a night that starts that late.`);
@@ -1091,23 +1156,21 @@ R(62, 'good', c => !c.night && c.L.ok && c.toRecord === 1,
 R(61.5, 'good', c => !c.night && c.L.ok && c.left === 1 && c.streak > 0,
   c => `${pl(c.streak, 'night')}. Tonight makes it ${c.next}. Don't be the person who stopped one short.`);
 R(61, 'warn', c => !c.night && c.L.asleep < 360,
-  c => `${D(c.L.asleep)} is not enough to run on. Skip the afternoon nap and the late coffee, or you'll pay for last night twice.`);
+  c => `${D(c.L.asleep)} is not enough to run on. Skip the afternoon nap, or you'll pay for last night twice.`);
 R(60.5, 'warn', c => !c.night && c.lastPledge === 'broken',
   c => `You pledged to be in bed on time and went ${lateEarly(c.L.bedDev)}. A pledge only works if breaking it bothers you. Does it?`);
 R(60.2, 'warn', c => !c.night && !c.L.hit && c.L.bedDev > 60 && A(c.L.wakeDev) <= c.tol,
   c => `You got up on time, which was right. The whole loss was at the front: ${c.L.bedDev}m late to bed. Fix the evening and the night fixes itself.`);
 R(60, 'warn', c => !c.night && c.missRun === 2,
-  c => `Two short nights in a row. One is an accident; two is the start of a pattern. Decide which one this is tonight.`);
+  c => `Two nights in a row without a check (last night: ${c.why}).\nOne miss is an accident. The rule that keeps it that way is simple: never miss twice in a row. You're at two, so tonight is the one that counts most. Tonight's move: ${c.move.text}`);
 
 /* — Review of last night: what the night looked like — */
 R(59, 'warn', c => !c.night && c.L.hit && c.L.bedDev > 45 && c.L.wakeDev > 45,
   c => `You got your hours by sleeping in ${c.L.wakeDev}m. It counts, but it pushes tonight's sleepiness later too. Get up at ${c.wake} tomorrow whatever happens.`);
-R(58.5, 'warn', c => !c.night && c.hasWorst && !c.L.hit,
-  c => `${c.tagWorst.name} again, and ${D(c.L.short)} short again. On those nights you hit your goal ${c.tagWorst.rate}% of the time. You already know what to change.`);
 R(58.2, 'warn', c => !c.night && c.w7 >= 6 && c.hits7 <= 2,
-  c => `Only ${c.hits7} goal nights out of the last ${c.w7}. The target isn't the problem; the evenings are. Pick the earliest thing that goes wrong and fix that.`);
+  c => `${c.hits7} check${c.hits7 === 1 ? '' : 's'} out of the last ${c.w7} nights. A hard week, not a verdict on you.\nWhen most nights miss, the cause is usually one repeating thing early in the evening, not many small ones. Find the earliest point where your evenings go off script and change only that. Tonight's move: ${c.move.text}`);
 R(58, 'warn', c => !c.night && c.L.awake >= 60,
-  c => `${c.L.awake} minutes awake during the night. Long enough in bed, but broken. Look at what was different: alcohol, a late meal, a warm room, your phone by the bed.`);
+  c => `${c.L.awake} minutes awake during the night. Long enough in bed, but broken. Look at what was different: a warm room, noise, light, your phone by the bed.`);
 R(57.5, 'warn', c => !c.night && !c.L.hit && c.L.wakeDev < -30 && c.L.bedDev <= c.tol,
   c => `You went to bed on time and woke ${A(c.L.wakeDev)}m early. Not your fault, but don't lie in tomorrow to make up for it. Same bedtime tonight.`);
 R(57.2, 'warn', c => !c.night && c.cons < 50,
@@ -1117,12 +1180,6 @@ R(57, 'good', c => !c.night && c.L.score >= 95,
   c => `A ${c.L.score} night. You'll notice it around three this afternoon, when you don't crash.`);
 R(56.8, 'warn', c => !c.night && c.L.score < 40,
   c => `Score ${c.L.score}. Short, off schedule, or broken, probably all three. Write it off, and make tonight boring and on time.`);
-R(56.6, 'warn', c => !c.night && hasTag(c, 'Late Caffeine') && !c.L.hit,
-  c => `Late caffeine and ${D(c.L.short)} short. Caffeine is still half-active six hours later. Set a cut-off at 14:00 and hold it.`);
-R(56.4, 'warn', c => !c.night && hasTag(c, 'Alcohol') && c.L.awake >= 25,
-  c => `Alcohol and ${c.L.awake} minutes awake in the night. It gets you to sleep and then breaks the second half. That's the trade you made.`);
-R(56.2, 'warn', c => !c.night && hasTag(c, 'Screens Late') && c.L.bedDev > c.tol,
-  c => `Screens late, bed ${c.L.bedDev}m late. The screen didn't keep you awake; it kept you from going to bed. Leave the phone outside the bedroom tonight.`);
 R(56, 'warn', c => !c.night && c.durTrend <= -30,
   c => `Your last three nights average ${D(c.durTrend)} less than the three before. You're trending down. Catch it now, while it's still small.`);
 R(55.8, 'warn', c => !c.night && c.debt <= -180,
@@ -1136,30 +1193,33 @@ R(55.2, 'warn', c => !c.night && c.avg7 < c.goal - 60,
 R(55, 'warn', c => !c.night && c.bedAvg3 > 45,
   c => `Over the last three nights you've gone to bed ${c.bedAvg3}m late on average. That's your real bedtime right now, whatever the target says.`);
 R(54.8, 'warn', c => !c.night && c.lost >= 1,
-  c => `Streak over at ${c.lost}. ${D(c.L.asleep)} wasn't enough. Zero is a bad place to stay; get off it tonight.`);
+  c => `Streak ended at ${c.lost} (${c.why}). One check tonight and you're counting again.`);
 R(54.5, 'good', c => !c.night && c.scoreDelta >= 15,
   c => `${c.L.score} is ${c.scoreDelta} points above your weekly average. Whatever yesterday evening was, do it again.`);
 R(54.2, 'warn', c => !c.night && c.w7 >= 5 && c.bedOn7 <= 2,
   c => `You hit your bedtime only ${c.bedOn7} times in the last ${c.w7} nights. Duration follows bedtime. That's the lever.`);
+R(53.7, 'good', c => !c.night && c.w7 >= 5 && c.hitsPrev7 !== null && c.hits7 >= c.hitsPrev7 + 2,
+  c => `${c.hits7} checks in the last 7 nights, up from ${c.hitsPrev7} the week before.\nThat's real progress, measured against the only person who matters here: you a week ago. Whatever you changed, it's working. Keep doing that, and don't add anything new yet.`,
+  c => `Better than last week: ${c.hits7} checks against ${c.hitsPrev7}. Improvement like this adds up, one slightly better week at a time.`);
+R(53.6, 'info', c => !c.night && c.w7 >= 5 && c.hitsPrev7 !== null && c.hits7 <= c.hitsPrev7 - 2 && !c.L.ok,
+  c => `${c.hits7} checks in the last 7 nights, against ${c.hitsPrev7} the week before.\nYou've already shown you can do ${c.hitsPrev7}, so this isn't about ability. Something changed this week. Last night: ${c.why}. Tonight's move: ${c.move.text}`);
 R(53.5, 'good', c => !c.night && c.goodRun >= 5,
   c => `${c.goodRun} nights in a row scoring 75 or better. That's the kind of consistency that changes how your days feel.`);
 R(53, 'warn', c => !c.night && c.L.score < 60 && c.L.hit,
   c => `You got the hours, but the score is ${c.L.score}. Timing or interruptions pulled it down. Hours alone aren't the whole job.`);
-R(52.5, 'good', c => !c.night && c.hasBest && c.L.hit,
-  c => `${c.tagBest.name} again, goal hit again. On those nights you succeed ${c.tagBest.rate}% of the time, against ${c.tagBest.base}% otherwise. Keep doing it.`);
 R(52, 'good', c => !c.night && c.L.score >= 90,
   c => `An excellent night. Protect the routine that produced it.`,
   c => `Nights like this are the reason the streak matters.`);
 R(51.5, 'good', c => !c.night && c.lastPledge === 'kept',
   c => `You pledged ${c.bed} and kept it. That's the whole mechanism: say it, then do it. Pledge again tonight.`);
 R(51, 'warn', c => !c.night && !c.L.hit && c.L.short <= 45,
-  c => `${D(c.thr - c.L.asleep)} short of ${D(c.thr)}. Close, and close doesn't count. That gap is exactly the size of "five more minutes".`);
+  c => `Only ${D(c.thr - c.L.asleep)} short of ${D(c.thr)}. You were nearly there.\nA gap this small is the easiest one to close: it's the size of one "five more minutes" in the evening. Start the routine 15 minutes sooner tonight and it's a check.`);
 R(50.5, 'warn', c => !c.night && c.avg7 < c.avg30 - 20 && c.n30 >= 14,
   c => `This week you're averaging ${D(c.avg7 - c.avg30)} less than your 30-day norm. You're slipping against your own standard.`);
 R(50.2, 'good', c => !c.night && c.w7 === 7 && c.hits7 === 6,
-  c => `Six of seven this week. One night away from perfect. Find that one night and you know your weak spot.`);
+  c => `Six of seven this week. That's an excellent week.\nThe one night that missed is worth a quick look, not to blame it, but because it shows where your routine is still fragile. Fix that spot and seven of seven becomes normal.`);
 R(50, 'warn', c => !c.night && c.L.score < 60,
-  c => `Score ${c.L.score}. A low night. Today, keep caffeine early and don't nap late, so tonight has a fair chance.`);
+  c => `Score ${c.L.score}. A low night. Today, get daylight early and don't nap late, so tonight has a fair chance.`);
 R(49.5, 'warn', c => !c.night && !c.L.hit,
   c => `${D(c.L.asleep)} last night, ${D(c.L.short)} under your goal. Nothing dramatic, but these are the nights that add up into debt.`);
 R(49, 'good', c => !c.night && c.durTrend >= 30,
@@ -1170,16 +1230,14 @@ R(48, 'good', c => !c.night && c.cons >= 90,
   c => `Consistency ${c.cons}%. Your body knows exactly when sleep is coming. That's why falling asleep is getting easier.`);
 R(47.5, 'good', c => !c.night && c.w7 === 7 && c.wakeOn7 === 7,
   c => `You got up on time all seven mornings. That's the anchor for everything else. Bedtime is the part left to tighten.`);
-R(47.2, 'good', c => !c.night && hasTag(c, 'Workout') && c.L.hit,
-  c => `Workout day, full night. Tired muscles make an easy bedtime. Worth noticing.`);
 R(47, 'warn', c => c.phase === 'morning' && !c.L.hit,
-  c => `Short night. Rules for today: daylight early, no caffeine after 14:00, no nap after 15:00, and bed at ${c.bed}, not earlier.`);
+  c => `Short night. Rules for today: daylight early, no nap after 15:00, and bed at ${c.bed}, not earlier.`);
 R(46.5, 'info', c => !c.night && c.cons >= 50 && c.cons < 70,
   c => `Consistency ${c.cons}%. Your hours are close, but the clock times wander. Same wake time every day is the cheapest fix there is.`);
 R(46.2, 'info', c => !c.night && c.L.asleep > c.goal + 60,
   c => `${D(c.L.asleep)} last night. Sleeping well over your goal usually means you were carrying debt. Good that you paid some; keep the schedule steady now.`);
 R(46, 'good', c => !c.night && c.avg7 >= c.goal,
-  c => `Your 7-day average is ${D(c.avg7)}. A full week at or above 8 hours. This is what being rested is built from.`);
+  c => `Your 7-day average is ${D(c.avg7)}. A full week at or above your goal. This is what being rested is built from.`);
 R(45.5, 'info', c => !c.night && c.debt < -60,
   c => `You're ${D(c.debt)} under target for the week. Small, and still easy to erase. Two on-time nights do it.`);
 R(45, 'good', c => !c.night && c.L.ok && c.L.sched && c.streak >= 2,
@@ -1192,13 +1250,11 @@ R(44.2, 'good', c => !c.night && c.L.bedDev < -45 && c.L.hit,
 R(44, 'good', c => !c.night && c.debt >= 0 && c.w7 >= 5,
   c => `No sleep debt this week: you're ${D(c.debt)} ahead. Being ahead is easier to keep than to rebuild.`);
 R(43.5, 'info', c => !c.night && c.L.hit && !c.L.full,
-  c => `${D(c.L.asleep)} kept the streak alive, but it's ${D(c.L.short)} under a full 8. The buffer is for accidents, not for planning.`);
-R(43, 'good', c => !c.night && hasTag(c, 'Magnesium') && c.L.hit,
-  c => `Magnesium and a full night. Could be the supplement, could be that taking it is part of a calmer evening. Either way it's working.`);
+  c => `${D(c.L.asleep)} earned the check. It's ${D(c.L.short)} under your full goal, though; the buffer is there for accidents. Ten minutes earlier tonight and you'd be right on it.`);
 R(42.5, 'info', c => !c.night && c.bedEarlier3,
   c => `Your bedtime has moved earlier three nights in a row. You're pulling the schedule back where it belongs. Keep going.`);
 R(42, 'info', c => !c.night && c.L.score >= 60 && c.L.score < 75,
-  c => `Score ${c.L.score}. A fair night. Look at the lowest of the four bars in your score; that's where the points are.`);
+  c => `Score ${c.L.score}. A fair night with points left on the table. Tonight's move: ${c.move.text}`);
 R(41.5, 'info', c => !c.night && c.L.deepPct !== null && c.L.deepPct < 10,
   c => `Only ${c.L.deepPct}% deep sleep last night. Deep sleep comes early in the night, so a late bedtime cuts it first.`);
 R(41, 'info', c => !c.night && c.L.remPct !== null && c.L.remPct < 15,
@@ -1223,7 +1279,7 @@ R(53.8, 'warn', c => !c.night && c.lad.active && c.lad.count >= 5 && c.lad.onTim
   c => `You've been on the ${c.bed} step for ${c.lad.count} nights and hit it ${c.lad.onTime === 1 ? 'once' : 'zero times'}.\nThe step is only ${c.lad.step} minutes earlier than what you were already doing, so this isn't about ability. Something specific is happening at ${c.bed} each evening. Find out what it is and move that one thing earlier.`);
 /* — Enough sleep, but too late for a check (bed over 60 min late, or up over 30 min late) — */
 R(69.6, 'warn', c => !c.night && c.lateMiss && c.lost >= 1,
-  c => `${D(c.L.asleep)} of sleep, but your ${c.lost}-night streak still ended.\nThe streak asks for two things: enough sleep, and good timing: no more than ${BED_LATE} minutes late to bed and no more than ${WAKE_LATE} minutes late getting up. Last night you were ${c.L.bedDev > BED_LATE ? `${c.L.bedDev}m late to bed` : ''}${c.L.bedDev > BED_LATE && c.L.wakeDev > WAKE_LATE ? ' and ' : ''}${c.L.wakeDev > WAKE_LATE ? `${c.L.wakeDev}m late getting up` : ''}. Hours alone don't build a rhythm; the timing does.`);
+  c => `${D(c.L.asleep)} of sleep, but your ${c.lost}-night streak still ended.\nThe streak asks for two things: enough sleep, and good timing: no more than ${BED_LATE} minutes late to bed and no more than ${WAKE_LATE} minutes late getting up. Last night you were ${c.L.bedDev > BED_LATE ? `${c.L.bedDev}m late to bed` : ''}${c.L.bedDev > BED_LATE && c.L.wakeDev > WAKE_LATE ? ' and ' : ''}${c.L.wakeDev > WAKE_LATE ? `${c.L.wakeDev}m late getting up` : ''}. The good part: you clearly can sleep enough, so only the timing needs work. ${c.move.text.charAt(0).toUpperCase() + c.move.text.slice(1)}`);
 R(54.9, 'warn', c => !c.night && c.lateMiss,
   c => c.L.bedDev > BED_LATE
     ? `Enough sleep (${D(c.L.asleep)}), but no check: you were ${c.L.bedDev}m late to bed. Within ${BED_LATE} minutes of ${c.bed} and the night would have counted.`
@@ -1239,7 +1295,7 @@ R(99.7, 'warn', c => c.night && c.toRed > 0 && c.toRed <= 45,
 R(70.9, 'warn', c => !c.night && c.L.red.length && c.red7 >= 2,
   c => `That's your ${c.red7 === 2 ? 'second' : c.red7 === 3 ? 'third' : c.red7 + 'th'} red night in the last 7.\nOne red night is an accident. Two in a week is a pattern, and your body clock is already drifting with it. Look at what the red nights had in common: the same day of the week, the same kind of evening, the same reason for staying up. That shared thing is what to change, not your willpower.`);
 R(70.8, 'warn', c => !c.night && c.L.red.length,
-  c => `Red night: ${c.redList}.\nThis is the kind of night that costs more than one day. ${c.L.red.some(r => r.startsWith('up at')) ? `Sleeping in moves your body clock later, so tonight ${c.bed} will feel too early. Go to bed on time anyway; it's the only way to pull the clock back.` : c.L.red.some(r => r.startsWith('in bed')) ? `A bedtime that late either cuts your sleep short or pushes your morning back, and both throw off the next night. Tonight, be in bed by ${c.bed}, and don't sleep in tomorrow to compensate.` : `Under ${c.redShort} of sleep affects concentration, mood and appetite today. Get daylight early, keep caffeine before 14:00, skip long naps, and go to bed at ${c.bed}.`}`,
+  c => `Red night: ${c.redList}.\nThis is the kind of night that costs more than one day. ${c.L.red.some(r => r.startsWith('up at')) ? `Sleeping in moves your body clock later, so tonight ${c.bed} will feel too early. Go to bed on time anyway; it's the only way to pull the clock back.` : c.L.red.some(r => r.startsWith('in bed')) ? `A bedtime that late either cuts your sleep short or pushes your morning back, and both throw off the next night. Tonight, be in bed by ${c.bed}, and don't sleep in tomorrow to compensate.` : `Under ${c.redShort} of sleep affects concentration, mood and appetite today. Get daylight early, skip long naps, and go to bed at ${c.bed}.`}`,
   c => `Last night was red (${c.redList}). It also reset your streak. The next three nights decide whether this was a one-off or the start of a slide. Make tonight boring and on time.`);
 R(79.8, 'warn', c => c.phase === 'evening' && c.L.red.length,
   c => `Last night was red. The rule after a red night is simple: tonight must be the opposite.\nNo late screens, no "just one more", lights low at ${c.dim}, in bed by ${c.bed}. Two red nights back to back is how a bad week begins; one red night followed by a good one is just a blip.`);
@@ -1279,8 +1335,6 @@ R(36, 'info', c => !c.night && c.streak >= 1,
   c => `${pl(c.streak, 'night')} in a row. ${c.left} more to reach ${c.next}. The work today is simple: nothing that makes ${c.bed} harder.`);
 R(30, 'info', c => !c.sample && c.n < 5,
   c => `${pl(c.n, 'night')} logged. Patterns need about a week of data, so keep logging and I'll get more specific.`);
-R(20, 'info', c => !c.night && c.L.tags.length === 0,
-  c => `Last night has no tags. Tap it in the log and add what happened yesterday; that's how I learn what helps you and what costs you.`);
 R(1, 'info', c => true,
   c => `Tonight: lights down at ${c.dim}, in bed by ${c.bed}, up at ${c.wake}. That's the whole plan.`);
 
@@ -1302,9 +1356,9 @@ R(94.5, 'warn', c => c.phase === 'late' && c.toDeadline <= 5,
 R(93.8, 'warn', c => c.phase === 'late' && c.streak > 0 && c.left === 1,
   c => `You are one night from ${c.next} and you're past bedtime with ${c.toDeadline} minutes of margin. Don't lose a milestone to a quarter of an hour.`);
 R(93.7, 'warn', c => c.phase === 'late' && c.record,
-  c => `Your longest streak ever is ${c.toDeadline} minutes from ending. You've never been here before. Don't find out what losing it feels like.`);
+  c => `Your longest streak ever is ${c.toDeadline} minutes from ending. You've never been this far before. Ten steps to bed keep it going.`);
 R(93.5, 'warn', c => c.phase === 'late' && c.missRun >= 2,
-  c => `${c.missRun} short nights behind you and you're past bedtime again. There are ${c.toDeadline} minutes left in which tonight can still be the one that breaks the run.`);
+  c => `${c.missRun} nights without a check behind you and you're past bedtime again. There are ${c.toDeadline} minutes left in which tonight can still be the one that breaks the run.`);
 R(92.7, 'warn', c => c.phase === 'late' && c.sunNight,
   c => `Sunday, past bedtime. The week you want starts with the next ${c.toDeadline} minutes, not with tomorrow's alarm.`);
 R(89.5, 'info', c => c.phase === 'wind' && c.toBed <= 15,
@@ -1314,8 +1368,6 @@ R(88.6, 'warn', c => c.phase === 'wind' && c.bedLater3,
   c => `Three nights of later and later bedtimes: ${c.l3.map(x => x.bedClock).join(', ')}. Tonight you reverse it.\nYou don't need to be perfect, you need to be earlier than last night. ${c.bed} is the target; anything before ${c.L.bedClock} already turns the trend around.`);
 R(88.3, 'warn', c => c.phase === 'wind' && !c.pledged && c.lastPledge === 'broken',
   c => `You broke your last pledge. You have ${c.toBed} minutes to do tonight what you said you'd do then. No pledge needed; just be in bed by ${c.bed}.`);
-R(87.9, 'warn', c => c.phase === 'wind' && c.tagWorst && /screen|phone|alcohol|caffeine|meal/i.test(c.tagWorst.name),
-  c => `Your worst habit by the numbers is ${c.tagWorst.name}: goal hit on only ${c.tagWorst.rate}% of those nights. Wind-down has started. This is the hour it usually happens. Not tonight.`);
 R(87.7, 'warn', c => c.phase === 'wind' && c.pastMid7 >= 2,
   c => `${c.pastMid7} times this week you went to bed after midnight. Tonight, be asleep on the same calendar day you woke up on. ${c.toBed} minutes.`);
 R(86.5, 'good', c => c.phase === 'wind' && c.L.score >= 90,
@@ -1336,19 +1388,19 @@ V(92,
 
 /* — Evening: more situations — */
 R(78.8, 'warn', c => c.phase === 'evening' && c.tonightWorst,
-  c => `${c.dowName} is historically your worst night: ${D(c.worstDow.avg)} on average.\nThat isn't bad luck, it's something about your ${c.dowName}s: a late commitment, a regular drink, a show, a long call. Whatever it is, it's probably already on tonight's schedule. Decide now when it ends, so that ${c.dim} doesn't arrive as a surprise.`);
+  c => `${c.dowName} is historically your worst night: ${D(c.worstDow.avg)} on average.\nThat isn't bad luck, it's something about your ${c.dowName}s: a late commitment, a show, a long call. Whatever it is, it's probably already on tonight's schedule. Decide now when it ends, so that ${c.dim} doesn't arrive as a surprise.`);
 R(76.8, 'warn', c => c.phase === 'evening' && c.yoyo,
   c => `Your last four nights went good, bad, good, bad. Tonight is the one that decides whether that's a rhythm or a coincidence.\nThe usual cause is over-correcting: a short night, then an early or long one, then you're not tired at bedtime the night after. The cure is boring. Same bedtime tonight, ${c.bed}, whether you feel tired or wide awake.`);
 R(72.5, 'good', c => c.phase === 'evening' && c.L.score >= 90,
   c => `Last night was a ${c.L.score}. Try to remember what yesterday evening looked like, and run it again: lights down at ${c.dim}, in bed by ${c.bed}.`);
 V(71,
-  c => `The evening plan, with times.\nLast caffeine: already behind you, ideally since early afternoon. Last big meal: at least two to three hours before ${c.bed}. Hard exercise: finished by now. ${c.dim}: lights down and screens away. ${c.bed}: in bed. None of these is difficult alone. The night goes wrong when two or three slip at once.`,
+  c => `The evening plan, with times.\n${c.dim}: lights down and screens away. ${c.bed}: in bed. ${c.wake}: up. None of these is difficult alone. The night goes wrong when two or three slip at once.`,
   c => `${D(c.toDim)} until wind-down. If something tonight might run late, decide its end time now, while you're still the one deciding.`,
   c => `A good night is mostly won before ${c.dim}. What you do in the next few hours matters more than anything you do in bed.`);
 V(72,
-  c => `${pl(c.streak, 'night')} banked. Protecting a streak is easier than building one, because you only have to not do things: no late coffee, no "one more episode", no phone in bed.`);
+  c => `${pl(c.streak, 'night')} banked. Protecting a streak is easier than building one, because you only have to not do things: no "one more episode", no phone in bed.`);
 V(77,
-  c => `${c.missRun} short nights in a row, and the evening is still yours.\nSleep pressure is on your side tonight; your body is already asking for it. All you have to do is not override it. Eat early, keep the lights low after ${c.dim}, and be horizontal by ${c.bed}.`);
+  c => `${c.missRun} nights in a row without a check, and the evening is still yours.\nSleep pressure is on your side tonight; your body is already asking for it. All you have to do is not override it. Eat early, keep the lights low after ${c.dim}, and be horizontal by ${c.bed}.`);
 
 /* — Unlogged night: more wordings — */
 V(80,
@@ -1357,17 +1409,17 @@ V(80,
 
 /* — Review: night-to-night comparisons — */
 R(62.8, 'warn', c => !c.night && c.pastMid7 >= 3,
-  c => `${c.pastMid7} of your last ${c.w7} bedtimes were after midnight.\nAt that point the target of ${c.bed} isn't your schedule any more, it's a wish. Pulling a late body clock back works in small steps: 20 to 30 minutes earlier every couple of nights, a fixed ${c.wake} alarm every single morning, and bright light as soon as you're up. Trying to jump the whole way in one night just means lying awake.`);
+  c => `${c.pastMid7} of your last ${c.w7} bedtimes were after midnight.\nSo your body clock is currently set later than your target of ${c.bed}. That's normal and reversible. Pulling a late body clock back works in small steps: 20 to 30 minutes earlier every couple of nights, a fixed ${c.wake} alarm every single morning, and bright light as soon as you're up. Trying to jump the whole way in one night just means lying awake.`);
 R(61.8, 'warn', c => !c.night && c.L.afterMid,
   c => `You went to bed at ${c.L.bedClock}, on the wrong side of midnight. The night was lost before it began; nothing after that point could have saved ${D(c.L.short > 0 ? c.L.short : 0)}.`);
 R(61.2, 'warn', c => c.phase === 'morning' && c.L.asleep < 360,
-  c => `${D(c.L.asleep)} last night. Here's how to get through today without damaging tonight.\nGet outside in daylight within the hour. Have your coffee, but stop by early afternoon. Eat normally; tired brains crave sugar and it makes the afternoon crash worse. If you must nap, do it before 15:00 and for 20 minutes at most. Then go to bed at ${c.bed}. Going to bed hours early feels logical and usually ends in lying awake.`);
+  c => `${D(c.L.asleep)} last night. Here's how to get through today without damaging tonight.\nGet outside in daylight within the hour. Eat normally; tired brains crave sugar and it makes the afternoon crash worse. If you must nap, do it before 15:00 and for 20 minutes at most. Then go to bed at ${c.bed}. Going to bed hours early feels logical and usually ends in lying awake.`);
 R(59.7, 'warn', c => !c.night && c.yoyo,
   c => `Good, bad, good, bad: your last four nights alternate.\nThat pattern usually means each night is a reaction to the one before. A short night makes you crash early or sleep in, which leaves you less tired the next evening, so you stay up, and round it goes. Break it by holding the wake time still. ${c.wake}, every day, including after the bad ones.`);
 R(59.5, 'good', c => !c.night && c.P.score < 60 && c.L.score >= 75,
   c => `From ${c.P.score} to ${c.L.score} in one night. That's how you handle a bad one: no drama, straight back on schedule.`);
 R(59.2, 'warn', c => !c.night && c.scoreDown3,
-  c => `Your score has fallen three nights in a row: ${c.l3.map(x => x.score).join(', ')}.\nA slide like this rarely has one big cause. It's usually bedtime creeping, a couple more wake-ups, a slightly later alarm. Look at the four bars in last night's score and fix the lowest one tonight. One thing, not everything.`);
+  c => `Your score has fallen three nights in a row: ${c.l3.map(x => x.score).join(', ')}.\nA slide like this rarely has one big cause. It's usually bedtime creeping, a couple more wake-ups, a slightly later alarm. Fix one thing, not everything. Tonight's move: ${c.move.text}`);
 R(58.8, 'warn', c => !c.night && c.L.eff < 82 && c.L.inBed >= c.goal,
   c => `You spent ${D(c.L.inBed)} in bed and slept ${D(c.L.asleep)} of it: ${c.L.eff}%.\nMore time in bed isn't the answer here. Long stretches lying awake teach your brain that bed is a place for being awake. If you can't sleep after about twenty minutes, get up, do something quiet in dim light, and return when you're sleepy. And keep the phone out of the bed entirely.`);
 R(58.6, 'warn', c => c.monMorning && c.weekendShift >= 45,
@@ -1375,7 +1427,7 @@ R(58.6, 'warn', c => c.monMorning && c.weekendShift >= 45,
 R(58.4, 'warn', c => !c.night && c.L.wakeDev > 90,
   c => `You got up at ${c.L.wakeClock}, ${D(c.L.wakeDev)} after your target. However good that felt, it moved tonight's sleepiness later by about the same amount. Expect ${c.bed} to feel too early tonight. Go anyway.`);
 R(57.8, 'good', c => !c.night && c.P.score >= 90 && c.L.score >= 90,
-  c => `Two excellent nights back to back: ${c.P.score}, then ${c.L.score}. This is what your routine is capable of. A third one tonight makes it a habit.`);
+  c => `Two excellent nights back to back: ${c.P.score}, then ${c.L.score}. This is what your routine is capable of. A third one tonight makes it a run.`);
 R(57.7, 'warn', c => !c.night && c.wakeLate3,
   c => `Three mornings in a row you got up late, ${c.wakeAvg3}m after target on average.\nWake time is the anchor of the whole schedule. When it drifts, bedtime follows a day later, because you simply aren't tired yet. Put the alarm across the room, and get light in your eyes within ten minutes of it going off.`);
 R(56.9, 'warn', c => !c.night && c.bedSpread >= 120,
@@ -1385,17 +1437,13 @@ R(55.9, 'warn', c => !c.night && c.wakeSpread >= 90,
 R(55.3, 'warn', c => !c.night && c.debtDelta <= -60 && c.debt < -60,
   c => `Your weekly sleep debt grew by ${D(c.debtDelta)} since yesterday and now stands at ${D(c.debt)}. It's moving in the wrong direction, and it only turns when a night goes right.`);
 R(53.2, 'warn', c => !c.night && c.dAsleep <= -90,
-  c => `${D(c.L.asleep)} last night, ${D(c.dAsleep)} less than the night before. A drop that size has a reason. Tag the night with what was different so you can see it next time.`);
-R(52.2, 'warn', c => !c.night && c.tagBest && !c.hasBest && !c.L.hit,
-  c => `No ${c.tagBest.name} yesterday, and a short night. With it, you hit your goal ${c.tagBest.rate}% of the time; without it, ${c.tagBest.base}%. Your data has an opinion on this.`);
+  c => `${D(c.L.asleep)} last night, ${D(c.dAsleep)} less than the night before. A drop that size has a reason. Think back to what was different, so you spot it next time.`);
 R(51.8, 'warn', c => !c.night && c.n >= 14 && c.hitRateAll <= 40,
-  c => `Across all ${c.n} logged nights you've reached your goal ${c.hitRateAll}% of the time.\nThat's low enough that willpower in the evening isn't the fix. Something structural is in the way: a bedtime that doesn't fit your day, a commitment that runs late, a wake time that moves. Open Settings and ask whether ${c.bed} to ${c.wake} is a schedule you can really live. A target you hit is worth more than a perfect one you miss.`);
+  c => `Across all ${c.n} logged nights you've got a check ${c.hitRateAll}% of the time.\nThat's low enough that willpower in the evening isn't the fix. Something structural is in the way: a bedtime that doesn't fit your day, a commitment that runs late, a wake time that moves. Open Settings and ask whether ${c.bed} to ${c.wake} is a schedule you can really live. A target you hit is worth more than a perfect one you miss.`);
 R(51.2, 'info', c => !c.night && !c.L.hit && c.L.eff >= 93,
-  c => `You slept ${c.L.eff}% of the time you were in bed. Your sleep itself is excellent. You just didn't give it enough hours: ${D(c.L.inBed)} in bed can't produce 8.`);
+  c => `You slept ${c.L.eff}% of the time you were in bed. Your sleep itself is excellent. You just didn't give it enough time: ${D(c.L.inBed)} in bed can't produce ${D(c.thr).replace(' 00m', '')}. Being in bed by ${c.bed} fixes the whole thing.`);
 R(50.8, 'good', c => !c.night && c.L.hit && c.dAsleep >= 60,
   c => `${D(c.dAsleep)} more than the night before, and back over the line. That's a proper recovery.`);
-R(50.7, 'info', c => !c.night && hasTag(c, 'Workout') && !c.L.hit && c.L.bedDev > c.tol,
-  c => `Workout day, but ${c.L.bedDev}m late to bed. Hard training late in the evening keeps your body temperature and heart rate up for hours. If it was an evening session, try moving it earlier.`);
 R(49.8, 'good', c => !c.night && c.scoreUp3,
   c => `Three nights of rising scores: ${c.l3.map(x => x.score).join(', ')}. You're building something. Tonight decides whether the line keeps climbing.`);
 R(49.2, 'info', c => !c.night && c.w7 >= 5 && c.bedAvg7 > 20,
@@ -1407,7 +1455,7 @@ R(47.8, 'good', c => !c.night && c.debtDelta >= 30 && c.debt < 0,
 R(46.8, 'info', c => !c.night && c.L.ok && c.toRecord >= 2 && c.toRecord <= 3,
   c => `${pl(c.streak, 'night')}. Your record is ${c.best}. You're ${c.toRecord} nights from matching it, close enough to start caring.`);
 R(44.8, 'good', c => !c.night && A(c.L.short) <= 5,
-  c => `${D(c.L.asleep)}. Almost exactly 8 hours. That's the target, hit in the middle.`);
+  c => `${D(c.L.asleep)}. Almost exactly your goal. That's the target, hit in the middle.`);
 R(43.8, 'info', c => !c.night && c.L.hit && c.L.wakeDev < -60,
   c => `You were up at ${c.L.wakeClock}, ${D(c.L.wakeDev)} before your alarm, and still got a full night. Fine as a one-off. If it keeps happening, your natural schedule may be earlier than the one you've set.`);
 R(41.2, 'good', c => !c.night && c.L.ok && c.streak >= 10 && !c.mile,
@@ -1415,13 +1463,11 @@ R(41.2, 'good', c => !c.night && c.L.ok && c.streak >= 10 && !c.mile,
 R(39.8, 'good', c => !c.night && c.L.hit && c.L.awake <= 10,
   c => `Only ${c.L.awake} minutes awake all night. You slept straight through. That's as good as continuity gets.`);
 R(39.5, 'good', c => !c.night && c.n >= 21 && c.hitRateAll >= 80,
-  c => `You've hit your goal on ${c.hitRateAll}% of ${c.n} logged nights. A short night is now the exception for you. Keep it that way.`);
+  c => `You've got a check on ${c.hitRateAll}% of ${c.n} logged nights. A missed night is now the exception for you. That's who you are now.`);
 R(38.5, 'info', c => !c.night && c.n30 >= 25,
-  c => `${c.hits30} goal nights out of the last ${c.n30}. That's your month. The number to beat next month is ${c.hits30 + 1}.`);
+  c => `${c.hits30} checks out of the last ${c.n30} nights. That's your month. The number to beat next month is ${c.hits30 + 1}.`);
 R(38.2, 'good', c => !c.night && c.L.deepPct >= 15 && c.L.remPct >= 20,
   c => `${c.L.deepPct}% deep and ${c.L.remPct}% REM. Both halves of the night did their job: the first rebuilt the body, the second sorted the head.`);
-R(37.8, 'info', c => c.phase === 'day' && c.tagWorst,
-  c => `A reminder from your own log: ${c.tagWorst.name} nights hit the goal ${c.tagWorst.rate}% of the time, the rest ${c.tagWorst.base}%. Worth remembering before this evening, not after.`);
 R(37.5, 'info', c => !c.night && c.L.ok && c.streak === 2,
   c => `Two in a row. Tonight makes three, and three is where it starts to count as a streak.`);
 R(37, 'info', c => c.phase === 'day' && c.worstDow,
@@ -1434,15 +1480,15 @@ R(31, 'info', c => !c.sample && c.n === 1,
   c => `First night logged: ${D(c.L.asleep)}, in bed at ${c.L.bedClock}, up at ${c.L.wakeClock}. That's your starting line. Everything from here gets compared to it.`);
 
 /* — More wordings for existing review rules — */
-V(70, c => `A ${c.lost}-night streak, ended by ${c.thr - c.L.asleep} minutes.\nIt's hard to think of a cheaper way to lose that much work. Last night you were in bed at ${c.L.bedClock}; the streak needed you there about ${c.thr - c.L.asleep} minutes sooner. That's the entire lesson, and tonight is the first chance to use it.`);
+V(70, c => `A ${c.lost}-night streak, ended by ${c.thr - c.L.asleep} minutes.\nAnnoying, but useful: misses this close show that your routine basically works and only the start needs nudging. Last night you were in bed at ${c.L.bedClock}; the streak needed you there about ${c.thr - c.L.asleep} minutes sooner. That's the entire lesson, and tonight is the first chance to use it.`);
 V(69, c => `${c.lost} nights, gone.\nIt took you ${c.lost} evenings of choosing correctly to build that, and one evening to undo it. That asymmetry is the reason a streak is worth guarding. You've proven you can do ${c.lost}. Night 1 of the next one is tonight, and it'll be easier than the first time because you know the routine now.`);
-V(67, c => `You were at ${c.lost}. Now you're at zero. That's an unpleasant number to look at, which is useful: the quickest way to change it is tonight.`);
+V(67, c => `You were at ${c.lost}, and you still have ${c.kept}. One night doesn't cancel that.\nWhat tipped it: ${c.why}. Tonight's move: ${c.move.text}`);
 V(54.8, c => `One short night and the count resets. It's meant to be strict. Night 1 is tonight.`);
-V(66.5, c => `${c.missRun} nights without reaching your goal.\nAfter this long, tiredness stops feeling like tiredness and starts feeling like your personality: flatter, shorter-tempered, less interested. That's sleep debt, and it lifts faster than you'd think. Give it three on-time nights before judging anything else about your week.`);
-V(65.5, c => `Four or more short nights in a row. You're past the point of catching up with a single lie-in. What works is dull: ${c.bed}, tonight and the next three nights.`);
+V(66.5, c => `${c.missRun} nights without a check.\nAfter this long, tiredness stops feeling like tiredness and starts feeling like a bad mood: flatter, shorter-tempered, less interested. That's sleep debt, and it lifts faster than you'd think. Give it three on-time nights before judging anything else about your week.`);
+V(65.5, c => `${c.missRun} nights in a row without a check. A lie-in won't fix it; three ordinary on-time nights will. Start with tonight: ${c.move.text}`);
 V(63.8, c => `Three in a row under your goal.\nThe third short night is the dangerous one. By now you've adapted enough not to feel terrible, so it stops seeming urgent, and that's how a bad week becomes a bad month. Treat tonight as non-negotiable.`);
 V(60, c => `Second short night running. You're ${D(c.L.short)} down from last night alone. This is the cheapest moment to stop the pattern; it gets more expensive each night.`);
-V(63, c => `${c.missBefore} misses, then a hit. The run of short nights is over. Make it a run of full ones.`);
+V(63, c => `${c.missBefore} misses, then a hit. The run of misses is over. Make it a run of checks.`);
 V(66, c => `A perfect week: seven nights, seven goals.\nThis is what the whole dashboard is built to produce. Notice how your afternoons felt this week, how quickly you fell asleep, how the alarm felt. That's the argument for doing it again, and it's a better one than any streak counter.`);
 V(64, c => `${c.streak}. Your longest streak ever, and still running. Nobody else can see this number, but you know what it took.`);
 V(62.2, c => `${D(c.debt)} of sleep debt in a week.\nThat's the equivalent of skipping most of a night. You won't repay it in one go and you shouldn't try; long recovery sleeps push your clock around and make the following nights worse. On-time bedtimes for the next several nights shrink the number steadily.`);
@@ -1455,23 +1501,18 @@ V(46.5, c => `Consistency ${c.cons}%. Not bad, not locked in. The gap between yo
 V(57, c => `${c.L.score} out of 100.\nFull duration, bedtime and wake time on target, almost no time awake. There's nothing here to improve. The only job left is the hard one: do the same unremarkable evening again tonight.`);
 V(52, c => `An excellent night: ${c.L.score}. In bed at ${c.L.bedClock}, up at ${c.L.wakeClock}. Write those two times on your memory.`);
 V(40, c => `${c.L.score}. A good, ordinary night. Ordinary is the goal; streaks are made of nights exactly like this.`);
-V(42, c => `A fair night at ${c.L.score}. Not a problem, not a win. One of the four score bars is clearly shorter than the others, and that's tonight's assignment.`);
-V(50, c => `Score ${c.L.score}.\nA low night makes today harder, and today's choices decide tonight. Keep the day normal: usual wake time tomorrow, caffeine only early, no long nap, a proper meal in the evening. Then ${c.bed}. Don't chase the lost sleep, just stop losing more.`);
+V(42, c => `A fair night at ${c.L.score}. Not a problem, not a win yet. The quickest points are here: ${c.move.text}`);
+V(50, c => `Score ${c.L.score}.\nA low night makes today harder, and today's choices decide tonight. Keep the day normal: usual wake time tomorrow, no long nap, a proper meal in the evening. Then ${c.bed}. Don't chase the lost sleep, just stop losing more.`);
 V(56.8, c => `${c.L.score}. That's about as low as the score goes. Be kind to yourself today and strict with yourself tonight.`);
 V(49.5, c => `${D(c.L.short)} under goal last night. One night like this is nothing. The trouble is that it never feels like more than nothing, even on the fifth one.`);
 V(51, c => `You finished ${D(c.L.short)} short. That's a gap you close in the evening, in the last half hour before bed, and almost never in the morning.`);
 V(60.2, c => `Up on time, but ${c.L.bedDev}m late to bed.\nYou did the difficult half right: you didn't sleep in to compensate, which keeps tonight intact. So the whole loss comes from one place, the evening. What were you doing at ${c.bed} last night? That's the thing to move or cut.`);
 V(62.5, c => `Bedtime ${c.L.bedClock}. That's ${D(c.L.bedDev)} late. When the night starts there, the only question left is how short it will be.`);
 V(59, c => `Late to bed, late to rise, hours intact.\nIt works on paper: ${D(c.L.asleep)}. But you've just shifted your whole clock ${c.L.wakeDev} minutes later, so tonight you won't feel sleepy at ${c.bed}. Get up on time tomorrow no matter what, even if it means one slightly short night. That's the price of resetting it.`);
-V(58, c => `${c.L.awake} minutes awake in the night.\nBroken sleep usually has a physical cause you can find. The common ones: alcohol in the evening, a heavy or late dinner, a bedroom that's too warm, caffeine after lunch, or a phone that lights up. Tag last night with whichever applies, and after a few nights the log will point at the culprit.`);
+V(58, c => `${c.L.awake} minutes awake in the night.\nBroken sleep usually has a physical cause you can find. The common ones: a bedroom that's too warm, noise, light, or a phone that lights up. Fix the most likely one tonight and see whether the number drops.`);
 V(48.5, c => `You were awake for ${c.L.awake} minutes during the night. When that happens, don't look at the clock. Knowing the time never helps you fall back asleep.`);
-V(56.6, c => `Late caffeine yesterday, ${D(c.L.short)} short last night.\nCaffeine blocks the signal that tells you you're tired; it doesn't remove the tiredness. Half of an afternoon coffee is still in your system at bedtime. You may fall asleep anyway and still get lighter, shorter sleep without noticing why. Cut-off: 14:00.`);
-V(56.4, c => `Alcohol yesterday, and ${c.L.awake} minutes awake last night.\nIt's the most misleading sleep aid there is. You drop off quickly, then as it wears off in the second half of the night your sleep fragments and REM gets cut. The total can look fine and you still wake up unrested. If you drink, earlier and less is the only version that doesn't cost you.`);
-V(56.2, c => `Screens late, and bed ${c.L.bedDev}m after target.\nThe light is part of it, but mostly it's that nothing on a screen ever ends. There's always a next thing. Give the evening an ending the phone can't override: charger in another room, alarm clock by the bed.`);
-V(58.5, c => `${c.tagWorst.name} was on last night's tags, and the night came up ${D(c.L.short)} short.\nThat's now a repeating result in your log: ${c.tagWorst.rate}% success on those nights, ${c.tagWorst.base}% on the others. You don't need more data to know what this costs. You need to decide whether it's worth the price each time.`);
-V(52.5, c => `${c.tagBest.name} and a full night, again. ${c.tagBest.rate}% success with it, ${c.tagBest.base}% without. It may be the thing itself or the calmer evening that goes with it. Either way, keep it.`);
 V(55.4, c => `Weekdays and weekends are ${c.weekendShift} minutes apart on your wake time.\nSleeping in feels like repayment, but your body reads it as a time-zone change. Sunday night you're not tired, Monday morning the alarm feels brutal, and the first half of the week goes to recovering. Half an hour of weekend lie-in is fine. More than that and you pay it back with interest.`);
-V(55.2, c => `Seven-day average: ${D(c.avg7)}.\nOver a week that's about ${D((c.goal - c.avg7) * 7)} of sleep you didn't get. Averages this low don't come from a couple of bad nights, they come from a schedule that doesn't leave room for 8 hours. Check the arithmetic: to sleep 8 hours and be up at ${c.wake}, you have to be in bed at ${c.bed}. Is that actually when your evenings end?`);
+V(55.2, c => `Seven-day average: ${D(c.avg7)}.\nOver a week that's about ${D((c.goal - c.avg7) * 7)} of sleep you didn't get. Averages this low don't come from a couple of bad nights, they come from a schedule that doesn't leave room for your goal. Check the arithmetic: to sleep ${D(c.goal).replace(' 00m', '')} and be up at ${c.wake}, you have to be in bed at ${c.bed}. Is that actually when your evenings end?`);
 V(46, c => `${D(c.avg7)} on average this week. You're living at your goal, not visiting it.`);
 V(55, c => `On average you've been ${c.bedAvg3} minutes late to bed over the last three nights. That's roughly ${D(c.bedAvg3 * 3)} of sleep, gone before you even lay down.`);
 V(63.5, c => `Bedtime is sliding: ${c.l3.map(x => x.bedClock).join(' → ')}.\nEach night's lateness feels small, and each one makes the next evening's tiredness arrive later. This is how a schedule moves an hour without any single decision to move it. Stop it tonight by being earlier than last night, even by ten minutes.`);
@@ -1480,12 +1521,11 @@ V(54.2, c => `Bedtime on target ${c.bedOn7} out of ${c.w7} nights.\nEverything e
 V(58.2, c => `${c.hits7} of ${c.w7} nights at goal this week. The other ${c.w7 - c.hits7} are your average now. One on-time night tonight starts changing that.`);
 V(60.5, c => `Pledged ${c.bed}. Actually in bed: ${c.L.bedClock}.\nA promise to yourself is the easiest kind to break, because nobody else finds out. That's also why keeping one is worth something. Make tonight's pledge only if you intend to keep it.`);
 V(51.5, c => `Pledge made, pledge kept: in bed at ${c.L.bedClock}. Every one you keep makes the next one easier to believe.`);
-V(47, c => `A short night behind you. Today you'll want sugar, extra coffee and a long nap. All three make tonight worse. Daylight, normal meals, bed at ${c.bed}.`);
+V(47, c => `A short night behind you. Today you'll want sugar and a long nap. Both make tonight worse. Daylight, normal meals, bed at ${c.bed}.`);
 V(38, c => `Rested morning. Spend ten minutes of it outside: morning light is what sets the timer for tonight's sleepiness.`);
-V(43.5, c => `${D(c.L.asleep)}: enough for the check, but under 8 hours. Fine once in a while; as a habit it keeps you on the edge of the line.`);
+V(43.5, c => `${D(c.L.asleep)}: enough for the check, but under your full goal. Fine once in a while; every night it keeps you on the edge of the line.`);
 V(36, c => `${pl(c.streak, 'night')} and counting, ${c.left} from the ${c.next}-night mark. Nothing to do about it until this evening, except not sabotage it.`);
 V(45, c => `${c.L.bedClock} to ${c.L.wakeClock}, ${D(c.L.asleep)} asleep. On schedule at both ends. This is the night you're trying to make boringly normal.`);
-V(20, c => `No tags on last night. Thirty seconds now gives me something to work with: caffeine, workout, screens, alcohol, whatever was true yesterday.`);
 V(1, c => `The plan doesn't change: ${c.dim} lights down, ${c.bed} in bed, ${c.wake} up. Consistency is the whole method.`,
   c => `Nothing unusual to report. Keep the schedule: in bed by ${c.bed}, up at ${c.wake}.`);
 V(67.7, c => `Three nights in a row.\nIt's a small number, and it matters more than it looks: you've now done it often enough that it wasn't a fluke, and you have something that would be annoying to lose. That annoyance is the tool. Use it tonight.`);
@@ -1533,7 +1573,7 @@ function pickCoach() {
 
 /* ═════════ Coach's tips ═════════
    A second, longer layer under every note: practical, detailed advice on the one topic that matters most
-   right now. The topic comes from the time of day, then from last night's tags, then from the weakest of
+   right now. The topic comes from the time of day, then from the weakest of
    the four score parts. Several tips per topic; the wording rotates daily. */
 const TIPS = {
   late: ['If you can’t fall asleep now', [
@@ -1552,14 +1592,11 @@ const TIPS = {
   ]],
   evening: ['Setting up tonight', [
     c => `Plan backwards from ${c.wake}. You want to be asleep by around ${c.bed} plus twenty minutes, so lights are low by ${c.dim}, which means anything that needs focus or a bright screen should be finished before then. Dinner ideally two to three hours before bed: a heavy meal right before sleep keeps your digestion working and raises your body temperature, both of which make sleep lighter.`,
-    c => `Caffeine has a half-life of about five to six hours. A coffee at 16:00 still leaves roughly half its caffeine in your blood at 22:00. You may fall asleep anyway, but your deep sleep will be shallower and you won't know why you woke up tired. If you're still drinking coffee or energy drinks this late, switch to decaf or herbal tea from now on.`,
-    c => `If you exercise in the evening, keep the hard part at least two to three hours before bed. Intense training raises your heart rate, body temperature and adrenaline, and they take time to settle. Gentle movement is different: a walk after dinner or some light stretching actually helps you sleep.`,
-    c => `Alcohol is the most common thing that quietly ruins a night. It helps you fall asleep, then breaks up the second half of the night and cuts REM sleep. If you drink tonight, have it with dinner rather than late, keep it to one, and drink water alongside. You'll see the difference in tomorrow's score.`,
     c => `Decide tonight's end time for anything open-ended now, while you're still the one deciding: the series, the game, the call, the work. Open-ended evening activities are where most late nights come from. "I'll stop at ${c.dim}" is a plan. "I'll stop when I'm tired" is how it gets to one in the morning.`
   ]],
   log: ['Why logging matters', [
     c => `A sleep log is only useful if it's complete. Gaps hide exactly the nights you most need to see: the late ones, the short ones, the ones after a party. If your watch recorded them, export from Apple Health and drop the file here. If not, a best guess at bedtime and wake time is far better than a hole, because the patterns come from the timing, not from minute-perfect totals.`,
-    c => `Make logging part of your morning, not something you remember later. The best moment is right after you turn off the alarm, while the night is fresh. It takes ten seconds. Tag it at the same time with anything unusual from yesterday: coffee late, a drink, a workout, screens in bed. After two or three weeks the Habit Insights card will start showing you what actually affects your sleep.`
+    c => `Make logging part of your morning, not something you remember later. The best moment is right after you turn off the alarm, while the night is fresh. It takes ten seconds.`
   ]],
   duration: ['Getting more hours', [
     c => `When you're short on sleep, the fix is almost always at the start of the night, not the end. Your wake time is fixed by your day, so the only place more sleep can come from is an earlier bedtime. Move it in small steps: 15 to 20 minutes earlier, held for several nights, then another step. Jumping an hour at once usually means lying awake, which feels like proof that it doesn't work.`,
@@ -1571,34 +1608,22 @@ const TIPS = {
     c => `Set a second alarm for ${c.dim}, labelled "start going to bed". Treat it as seriously as the morning alarm. Most people miss their bedtime not because they decide to stay up, but because they don't notice the time passing. An evening alarm turns bedtime from something you have to remember into something that interrupts you.`,
     c => `Bedtime is easier to hit when getting into bed is the end of a routine, not a sudden decision. Pick three steps that happen in the same order every night, like teeth, face, lamp on. Start the first one at ${c.dim}. Once you're two steps in, finishing is easy. The hard part is only ever starting.`,
     c => `If you keep going to bed late, look at what you're doing at ${c.bed} on those nights. It's usually the same thing: a show, the phone, a game, work. You don't need more willpower. You need that activity to end earlier, or to happen somewhere other than right before bed.`,
-    c => `A consistent bedtime matters even more than an early one. Your body releases sleep hormones on a schedule it learns from your habits. Go to bed at the same time for a week and you'll start feeling sleepy right on time without trying. Change it every night and your body never knows when to get ready.`
+    c => `A consistent bedtime matters even more than an early one. Your body releases sleep hormones on a schedule it learns from your evenings. Go to bed at the same time for a week and you'll start feeling sleepy right on time without trying. Change it every night and your body never knows when to get ready.`
   ]],
   wake: ['Fixing your wake time', [
     c => `Your wake time is the anchor of your whole sleep rhythm, more than bedtime. Get up at ${c.wake} every day, weekends included, even after a bad night. Within a week or two your body adjusts, and falling asleep at night becomes easier because your sleep pressure builds on a reliable schedule.`,
     c => `Get daylight into your eyes within the first 30 minutes after waking. Go outside for five to ten minutes, or at least stand by a bright window. Morning light is the strongest signal your body clock gets, and it sets the timer for when you'll feel sleepy tonight. On grey days it still works, outdoor light is many times brighter than indoor light.`,
     c => `If you hit snooze, put the alarm on the other side of the room so you have to stand up to turn it off. Snoozing doesn't give you useful sleep: the few minutes between alarms are fragmented and you wake up groggier than if you'd got up at the first one.`,
-    c => `Sleeping in after a short night feels like recovery, but it pushes your body clock later. Tonight you won't feel tired at bedtime, you'll go to bed late, and the cycle repeats. A better trade: get up on time, accept a slightly tired day, keep caffeine early, and go to bed on time tonight. One rough day fixes the schedule.`
+    c => `Sleeping in after a short night feels like recovery, but it pushes your body clock later. Tonight you won't feel tired at bedtime, you'll go to bed late, and the cycle repeats. A better trade: get up on time, accept a slightly tired day, and go to bed on time tonight. One rough day fixes the schedule.`
   ]],
   interrupt: ['Sleeping through the night', [
-    c => `Waking up during the night is normal, but long wake-ups usually have a cause you can find. The most common: alcohol in the evening, a heavy or late meal, a bedroom that's too warm, caffeine after lunch, or a phone that lights up. Tag your nights with what happened the evening before, and after a week or two you'll see which one shows up on your broken nights.`,
+    c => `Waking up during the night is normal, but long wake-ups usually have a cause you can find. The most common: a bedroom that's too warm, noise, light, or a phone that lights up. Change one of them at a time, and give each change a few nights before you judge it.`,
     c => `Keep your bedroom cool, around 17 to 19 degrees. Your body needs to shed heat to stay in deep sleep, and a warm room or a heavy duvet is one of the most common reasons people wake up in the second half of the night. A slightly cool room with a warm duvet is the ideal combination.`,
     c => `If you wake up at night, don't look at the clock or your phone. Checking the time starts a calculation in your head, and that alone can keep you awake for half an hour. Keep the room dark, stay lying down, breathe slowly, and let yourself drift back. Most night wake-ups end on their own within a few minutes if you don't feed them.`,
     c => `Drinking a lot in the last two hours before bed means a bathroom trip in the middle of the night, and every trip is a chance to wake up properly. Drink well during the day, and taper off in the evening. If you do get up, keep the lights as dim as possible.`
   ]],
-  caffeine: ['About caffeine', [
-    c => `Caffeine blocks adenosine, the chemical that makes you feel sleepy, but it doesn't remove it. When the caffeine wears off, all the tiredness is still there. With a half-life of five to six hours, an afternoon coffee is still half-active at bedtime. Set a fixed cut-off at 14:00 and keep it for two weeks. Most people notice deeper sleep within days.`,
-    c => `Caffeine is in more than coffee: black and green tea, cola, energy drinks, pre-workout powders, dark chocolate and some painkillers. If you've tagged "Late Caffeine", check what you actually had. And if you're tired in the afternoon, try a ten-minute walk outside instead of a coffee; it lifts your energy almost as well and costs nothing at night.`
-  ]],
-  alcohol: ['About alcohol', [
-    c => `Alcohol makes you fall asleep faster, which is why it feels like it helps. But as your body breaks it down in the second half of the night, sleep becomes light and broken, REM sleep is cut short, and you often wake early. The result is that you can sleep 8 hours and still wake up unrested. If you drink, earlier and less is the only version that doesn't cost you.`,
-    c => `A rough rule: give your body about one hour per drink to process it before you go to sleep. Two glasses of wine at dinner are mostly gone by bedtime; two glasses at 22:00 are still in your system when you fall asleep. Drinking a glass of water with each drink also helps, both for sleep and for the morning.`
-  ]],
-  screens: ['About screens at night', [
-    c => `The main problem with screens at night isn't the blue light, it's that nothing on a phone ever ends. There's always another video, another message, another post. Give your evening an ending the phone can't override: charge it outside the bedroom, and use a separate alarm clock. It's the single most effective change for most people.`,
-    c => `If you do use a screen in the evening, make it passive and dim. Watching something calm on a TV across the room is much less disruptive than scrolling a bright phone 20 cm from your face. Turn on night mode, drop brightness to the minimum, and stop interactive things like messaging and games at ${c.dim}.`
-  ]],
   morning: ['Getting through a tired day', [
-    c => `After a short night: get outside in daylight within the first hour, it helps you wake up and sets tonight's clock. Have your coffee, but only until early afternoon. Eat normal meals; tired brains crave sugar and it makes the afternoon crash worse. If you need to nap, keep it to 20 minutes and before 15:00. Then go to bed at ${c.bed}, not earlier.`,
+    c => `After a short night: get outside in daylight within the first hour, it helps you wake up and sets tonight's clock. Eat normal meals; tired brains crave sugar and it makes the afternoon crash worse. If you need to nap, keep it to 20 minutes and before 15:00. Then go to bed at ${c.bed}, not earlier.`,
     c => `Don't try to make up for last night by going to bed hours early tonight. It feels logical, but you'll probably lie awake, because your body clock isn't ready. Go to bed at your normal time, ${c.bed}. You'll fall asleep faster than usual because of the built-up sleep pressure, and that deeper sleep is how you actually recover.`,
     c => `Move your body today, even a little. A short walk, taking the stairs, ten minutes of anything. Light activity helps you feel more awake now and builds healthy tiredness for tonight. Avoid hard training late in the evening though; when you're short on sleep your body recovers worse from it.`
   ]],
@@ -1618,7 +1643,7 @@ const TIPS = {
   ]],
   score: ['How to raise your score', [
     c => `Your score has four parts: duration (40 points), bedtime (20), wake time (20) and interruptions (20). The two timing parts are the easiest 40 points you can get, because they only depend on being in bed by ${c.bed} and up by ${c.wake}, within ${c.tol} minutes. Get those right every night and a score in the 80s needs only a decent amount of sleep.`,
-    c => `Look at the four bars under your score and fix the lowest one first. Trying to improve everything at once rarely works. If it's bedtime, set an evening alarm. If it's duration, move bedtime 15 minutes earlier. If it's wake time, get up at the same time every day. If it's interruptions, check alcohol, room temperature and late meals.`,
+    c => `Open Details on your score card and fix the lowest part first. Trying to improve everything at once rarely works. If it's bedtime, set an evening alarm. If it's duration, move bedtime 15 minutes earlier. If it's wake time, get up at the same time every day. If it's interruptions, check room temperature, noise and light.`,
     c => `A high score average is built from ordinary nights, not perfect ones. Five nights at 85 beat two nights at 98 and three at 60. That's why the tier is based on your 7-day average: one great night doesn't move it much, but one bad night doesn't ruin it either. Aim for boringly consistent.`
   ]]
 };
@@ -1634,11 +1659,8 @@ function pickTip(c) {
   else if (c.phase === 'wind') topic = 'wind';
   else if (c.phase === 'evening') topic = 'evening';
   else {
-    const L = c.L, p = L.parts, tag = re => L.tags.some(t => re.test(t));
-    if (!L.hit && tag(/caffeine|coffee/i)) topic = 'caffeine';
-    else if ((!L.hit || L.awake >= 25) && tag(/alcohol|drink|wine|beer/i)) topic = 'alcohol';
-    else if (L.bedDev > c.tol && tag(/screen|phone/i)) topic = 'screens';
-    else if (c.phase === 'morning' && !L.hit) topic = 'morning';
+    const L = c.L, p = L.parts;
+    if (c.phase === 'morning' && !L.hit) topic = 'morning';
     else {
       // The weakest score part, measured as the share of its points that was lost
       const loss = [['duration', 1 - p.dur / 40], ['bedtime', 1 - p.bed / 20], ['wake', 1 - p.wake / 20], ['interrupt', 1 - p.intr / 20]].sort((a, b) => b[1] - a[1]);
@@ -1648,15 +1670,38 @@ function pickTip(c) {
   const [title, list] = TIPS[topic];
   return { title, text: list[pickVariant('tip', `t-${topic}`, list.length)](c), praise: topic === 'praise' };
 }
-/** Daily feedback on last night: what went well and what to work on, each point with the actual numbers. */
+/** Tonight's one move: a single concrete if-then action aimed at what cost last night the most.
+   One specific plan ("when X, I do Y") works far better than a list of good intentions. */
+function nextMove(c) {
+  const L = c.L, mv = (text, area) => ({ text, area });
+  if (!L) return mv(`lights down at ${c.dim}, in bed by ${c.bed}.`, 'plan');
+  const bedLate = L.bedDev > c.tol, short = L.asleep < c.thr;
+  // Wake time is the anchor: a late wake-up moves the whole clock, so it's fixed first
+  if (L.wakeDev > WAKE_LATE) return mv(`when the ${c.wake} alarm rings, stand up before you switch it off. Put it across the room, and open the curtains within 5 minutes.`, 'wake');
+  if (bedLate && c.bedLater3) return mv(`be in bed before last night's ${L.bedClock}, even by 10 minutes. That alone turns the trend around.`, 'bed');
+  if (bedLate) return mv(`set a phone alarm for ${c.dim} called "start going to bed". When it rings, start straight away: teeth, lamp, in bed by ${c.bed}.`, 'bed');
+  if (L.awake >= 30) return mv(`bedroom cool (about 18°C), phone out of reach, and if you wake up, don't check the time.`, 'awake');
+  if (short && L.wakeDev < -30) return mv(`same bedtime, ${c.bed}, and no nap after 15:00, so you're properly tired tonight.`, 'short');
+  if (short) return mv(`be in bed 15 minutes before ${c.bed}. That's where the missing minutes come from.`, 'short');
+  if (L.wakeDev > c.tol) return mv(`up at ${c.wake} sharp, with daylight in the first 10 minutes.`, 'wake');
+  return mv(`change nothing. Lights down at ${c.dim}, in bed by ${c.bed}, same as last night.`, 'keep');
+}
+
+/** Daily feedback on last night: what went well (always at least one true thing), what held it back
+   (facts with numbers, at most two) and tonight's one move. */
 function nightFeedback(c) {
   if (!c.n || !c.L) return null;
   const L = c.L, P = c.P, good = [], bad = [], thr = c.thr, tol = c.tol, ds = m => (Math.abs(m) < 60 ? `${Math.abs(Math.round(m))}m` : D(m).replace(' 00m', ''));
-  // Duration, bedtime, wake-up and night-time waking already have their own lines on the score card,
-  // so only what went wrong is repeated here (as something to work on); the good side lists what the card doesn't show
-  if (L.asleep < thr) bad.push(`${ds(thr - L.asleep)} short of ${ds(thr)}`);
-  if (L.bedDev > tol) bad.push(`In bed ${ds(L.bedDev)} late`);
-  if (L.wakeDev > tol) bad.push(`Up ${ds(L.wakeDev)} late`);
+  // Real wins first, so a bad night still shows what to keep doing
+  if (L.ok && c.streak < 2) good.push('Check earned');
+  if (L.wakeDev <= tol && (L.bedDev > tol || !L.ok)) good.push(`Up on time at ${L.wakeClock}${L.bedDev > tol ? '. You didn’t sleep in to make up for a late night, which protects tonight' : ''}`);
+  if (L.bedDev <= tol && !L.ok) good.push(`In bed on time (${L.bedClock})`);
+  if (L.asleep >= thr && !L.ok) good.push(`Enough sleep: ${D(L.asleep)}`);
+  if (L.awake <= 15 && !L.red.length) good.push(`Slept through: only ${L.awake}m awake`);
+  if (P && P.score < 60 && L.score >= 75) good.push(`Bounced back from ${P.score} to ${L.score}`);
+  if (L.asleep < thr && !L.red.some(r => r.startsWith('only'))) bad.push(`${ds(thr - L.asleep)} short of ${ds(thr)}`);
+  if (L.bedDev > tol && !L.red.some(r => r.startsWith('in bed'))) bad.push(`In bed ${ds(L.bedDev)} late`);
+  if (L.wakeDev > tol && !L.red.some(r => r.startsWith('up at'))) bad.push(`Up ${ds(L.wakeDev)} late`);
   if (L.awake >= 30) bad.push(`${L.awake}m awake during the night`);
   // Red night
   if (L.red.length) bad.unshift(`Red night: ${L.red.join(', ')}`);
@@ -1675,10 +1720,12 @@ function nightFeedback(c) {
   // Week pattern
   if (c.w7 >= 5 && c.bedOn7 >= c.w7 - 1) good.push(`On time to bed ${c.bedOn7} of the last ${c.w7} nights`);
   else if (c.w7 >= 5 && c.bedOn7 <= 2) bad.push(`On time to bed only ${c.bedOn7} of the last ${c.w7} nights`);
-  // Habits from your own data
-  if (c.hasWorst) bad.push(`${c.tagWorst.name}: nights with it reach the goal only ${c.tagWorst.rate}% of the time`);
-  if (c.hasBest) good.push(`${c.tagBest.name}: nights with it reach the goal ${c.tagBest.rate}% of the time`);
-  return { good: good.slice(0, 2), bad: bad.slice(0, 2) };
+  // Never an empty "went well" box: fall back to something true about the bigger picture
+  if (!good.length) {
+    if (c.hits30 > 0) good.push(`${c.kept}. The base is there; this night was the exception`);
+    else good.push('You logged it. Honest data is how every fix starts');
+  }
+  return { good: good.slice(0, 2), bad: bad.slice(0, 2), move: c.move };
 }
 
 function renderCoach() {
@@ -1687,10 +1734,10 @@ function renderCoach() {
   tipBox.classList.toggle('hidden', !pick.tip);
   if (pick.tip) { $('#coach-tip-title').textContent = pick.tip.praise ? 'Well done' : `Coach's tip · ${pick.tip.title}`;
     $('#coach-tip-title').className = `text-[11px] uppercase tracking-wider font-semibold ${pick.tip.praise ? 'text-sage' : 'text-indigo-300'}`;
-    if ($('#coach-tip-body').textContent !== pick.tip.text) $('#coach-tip-body').textContent = pick.tip.text; }
+    if ($('#coach-tip-body').textContent !== pick.tip.text) { $('#coach-tip-body').textContent = pick.tip.text; Motion.bump(tipBox, 200); } }
   const cut = pick.text.indexOf('\n'), head = cut < 0 ? pick.text : pick.text.slice(0, cut), detail = cut < 0 ? '' : pick.text.slice(cut + 1).trim();
-  if (el.textContent !== head) el.textContent = head;
-  if (more.textContent !== detail) more.textContent = detail;
+  if (el.textContent !== head) { el.textContent = head; Motion.bump(el); }
+  if (more.textContent !== detail) { more.textContent = detail; Motion.bump(more, 120); }
   more.classList.toggle('hidden', !detail);
   // Feedback on last night: shown by day and in the evening, not at night or when last night isn't logged
   const rv = $('#coach-review'), c = pick.c, fb = c && !c.night && !c.unlogged ? nightFeedback(c) : null;
@@ -1699,7 +1746,11 @@ function renderCoach() {
     const col = (title, items, cls, mark) => items.length ? `<div class="rounded-xl bg-white/[0.03] border border-line px-3.5 py-3">
         <p class="text-[11px] uppercase tracking-wider font-semibold ${cls}">${title}</p>
         <ul class="mt-1.5 space-y-1">${items.map(t => `<li class="text-sm text-slate-300 leading-snug flex gap-2"><span class="${cls} font-bold shrink-0">${mark}</span><span>${esc(t)}</span></li>`).join('')}</ul></div>` : '';
-    const html = col('What went well', fb.good, 'text-sage', '+') + col('What to work on', fb.bad, 'text-warn', '−');
+    if (fb.move && pick.text.includes(fb.move.text)) fb.move = null;          // the note already says it
+    const mv = fb.move ? `<div class="sm:col-span-2 rounded-xl bg-accent/10 border border-accent/30 px-3.5 py-3">
+        <p class="text-[11px] uppercase tracking-wider font-semibold text-indigo-300">${fb.move.area === 'keep' ? 'Tonight: keep it going' : 'Tonight’s one move'}</p>
+        <p class="text-sm text-slate-200 leading-snug mt-1">${esc(fb.move.text.charAt(0).toUpperCase() + fb.move.text.slice(1))}</p></div>` : '';
+    const html = col('What went well', fb.good, 'text-sage', '+') + col('What held it back', fb.bad, 'text-warn', '−') + mv;
     if (rv.dataset.sig !== html) { rv.innerHTML = html; rv.dataset.sig = html; }
   }
   $('#coach').style.borderLeftColor = { good: '#10B981', warn: '#F59E0B', info: '#6366F1' }[pick.tone];
@@ -1909,7 +1960,7 @@ function importText(text) {
   return { nights: recordsToNights(records) };
 }
 
-/** Merge imported nights into state (replaces sample data; keeps existing tags). */
+/** Merge imported nights into state (replaces sample data; carries old tag data along unseen). */
 function mergeNights(incoming, keepIncomingTags) {
   if (state.isSample) { state.nights = []; state.isSample = false; }
   const map = new Map(state.nights.map(n => [n.date, n]));
@@ -2074,27 +2125,6 @@ function showSync(r) {
   }
   clearTimeout(showSync.t); if (r.ok && !r.warn) showSync.t = setTimeout(() => el.classList.add('hidden'), 15000);
   renderSyncStatus();
-  if (r.ok && r.date) showTagPrompt(r.date);
-}
-
-/** Right after a sync: one tap per tag for the newest night, so Habit Insights gets real data. Saves on every tap. */
-function showTagPrompt(date) {
-  const el = $('#tag-prompt'), n = state.nights.find(x => x.date === date); if (!el || !n) return;
-  const draw = () => {
-    el.className = 'mb-5 rounded-2xl border border-accent/30 bg-accent/10 px-4 py-4 fade-up';
-    el.innerHTML = `<div class="flex items-start justify-between gap-3">
-        <div><p class="text-sm font-semibold">What happened yesterday?</p>
-          <p class="text-xs text-muted mt-0.5">Tags for the night to ${fmtDateLong(date)}. Tap all that apply; it saves on every tap.</p></div>
-        <button class="tp-done btn btn-primary !py-1.5 !px-3 !text-xs">Done</button></div>
-      <div class="flex flex-wrap gap-2 mt-3">${S().tags.map(t => `<button type="button" class="tp-tag chip chip-toggle ${(n.tags || []).includes(t) ? 'on' : ''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
-    el.querySelectorAll('.tp-tag').forEach(b => b.onclick = () => {
-      const t = b.dataset.tag; n.tags = n.tags || [];
-      n.tags = n.tags.includes(t) ? n.tags.filter(x => x !== t) : [...n.tags, t];
-      b.classList.toggle('on'); save(); renderInsights(); renderLog();
-    });
-    el.querySelector('.tp-done').onclick = () => { el.classList.add('hidden'); renderAll(); toast(n.tags.length ? `Tagged: ${n.tags.join(', ')}` : 'No tags for last night'); };
-  };
-  draw();
 }
 
 /** Always-visible line: when the iPhone shortcut last reached this page, and what it brought. */
@@ -2127,7 +2157,6 @@ async function handleFiles(fileList) {
   if (all.length) {
     mergeNights(all, all.backup);
     if (restored && typeof restored === 'object') state.settings = { ...DEFAULTS, ...S(), ...restored };
-    for (const n of all) for (const t of n.tags) if (!S().tags.includes(t)) S().tags.push(t);
     save(); renderAll();
     const ds = [...new Set(all.map(n => n.date))].sort();          // two rows for the same morning count once
     const msg = `Imported ${ds.length} night${ds.length === 1 ? '' : 's'} (${fmtDateLong(ds[0])} – ${fmtDateLong(ds[ds.length - 1])})`;
@@ -2187,7 +2216,8 @@ function renderAll() {
   const t = targets();
   $('#header-sub').textContent = `In bed by ${fmtClock(t.bed)} · up at ${fmtClock(t.wake)}`;
   $('#row-hero').classList.toggle('hidden', !has);
-  renderHero(); renderKPIs(); renderInsights(); renderLog(); renderCharts(); renderProgress(); tickWindDown(); tickStreak(); renderCoach();
+  renderHero(); renderKPIs(); renderLog(); renderCharts(); renderProgress(); tickWindDown(); tickStreak(); renderCoach();
+  Motion.scan();
   maybeReveal();
 }
 
@@ -2254,7 +2284,6 @@ function showReveal(ns, last) {
   const mileEl = $('#rv-mile');
   mileEl.classList.toggle('hidden', !mile);
   if (mile) { mileEl.textContent = `${after}-night milestone`; mileEl.style.cssText = `background:${hex}22;color:${hex};border:1px solid ${hex}55`; }
-
   // One line and one action
   const bed = fmtClock(t.bed), wake = fmtClock(t.wake), cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   let line, action;
@@ -2275,7 +2304,7 @@ function showReveal(ns, last) {
   const parts = ['#rv-date', '#rv-icon', '#rv-score', '#rv-label', '#rv-streak', '#rv-to', '#rv-mile', '#rv-line', '#rv-action', '#rv-close'];
   parts.forEach(s => $(s)?.classList.remove('rv-in'));
   $('#rv-burst').innerHTML = '';
-  el.classList.remove('hidden');
+  el.classList.remove('hidden'); Motion.layer();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const at = (ms, fn) => ui.revealTimers.push(setTimeout(fn, calm ? 0 : ms));
   (ui.revealTimers || []).forEach(clearTimeout); ui.revealTimers = [];
@@ -2300,7 +2329,9 @@ function burst(hex) {
 
 function closeReveal() {
   (ui.revealTimers || []).forEach(clearTimeout); ui.revealTimers = [];
+  const was = !$('#reveal').classList.contains('hidden');
   $('#reveal').classList.add('hidden'); $('#rv-burst').innerHTML = '';
+  if (was) { Motion.layer(); Motion.replay(); }
 }
 
 /** Animate a number from 0 up to `to` (skipped when the user prefers reduced motion). */
@@ -2368,12 +2399,13 @@ function renderHero() {
         <i class="w-1.5 h-1.5 rounded-full" style="background:${tierHex}"></i>${tierName} tier</span>
     </div>
     <div class="grid md:grid-cols-[auto_1fr] gap-6 md:gap-10 items-center">
-      <div class="relative w-44 h-44 sm:w-48 sm:h-48 mx-auto">
+      <div class="breathe relative w-44 h-44 sm:w-48 sm:h-48 mx-auto">
         <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90" style="filter:drop-shadow(0 0 14px ${grad[0]}55)">
           <defs><linearGradient id="score-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${grad[0]}"/><stop offset="1" stop-color="${grad[1]}"/></linearGradient></defs>
           <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(148,163,184,.1)" stroke-width="9"/>
           <circle cx="60" cy="60" r="52" fill="none" stroke="url(#score-grad)" stroke-width="9" stroke-linecap="round" class="${animate ? 'ring-anim' : ''}"
-            style="--circ:${CIRC.toFixed(1)};stroke-dasharray:${CIRC.toFixed(1)};stroke-dashoffset:${(CIRC * (1 - sc.total / 100)).toFixed(1)}"/></svg>
+            style="--circ:${CIRC.toFixed(1)};stroke-dasharray:${CIRC.toFixed(1)};stroke-dashoffset:${(CIRC * (1 - sc.total / 100)).toFixed(1)}"/>
+          <g class="orbit"><circle cx="60" cy="8" r="2.4" fill="#fff" opacity=".9"/><circle cx="60" cy="8" r="5" fill="${grad[0]}" opacity=".35"/></g></svg>
         <div class="absolute inset-0 grid place-items-center text-center"><div>
           <p id="score-num" class="text-6xl sm:text-7xl font-bold leading-none tracking-tight ${tone.cls}">${sc.total}</p>
           <p class="text-xs uppercase tracking-widest mt-2 ${sc.red ? 'text-red-300 font-semibold' : 'text-muted'}">${sc.label}</p></div></div>
@@ -2400,7 +2432,8 @@ function renderHero() {
   const byDate = new Map(ns.map(n => [n.date, n]));
   const check = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
   const cross = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-  const dot = (cls, inner, label) => `<div class="flex flex-col items-center gap-1.5"><div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full grid place-items-center border ${cls}">${inner}</div><span class="text-[10px] text-muted">${label}</span></div>`;
+  let di = 0;
+  const dot = (cls, inner, label) => `<div class="kid flex flex-col items-center gap-1.5" style="--i:${di++}"><div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full grid place-items-center border ${cls}">${inner}</div><span class="text-[10px] text-muted">${label}</span></div>`;
   const chain = [...Array(7)].map((_, i) => {
     const d = keyToDate(last.date); d.setDate(d.getDate() - (6 - i)); const n = byDate.get(dateKey(d));
     const wd = d.toLocaleDateString([], { weekday: 'short' }).slice(0, 2);
@@ -2411,13 +2444,14 @@ function renderHero() {
   const chaseRecord = m.best > m.streak && m.best + 1 <= next, goalN = chaseRecord ? m.best + 1 : next, left = goalN - m.streak;
   // Progress to the next mark as a ring around the streak number (fills up as the goal gets close)
   const RC = 2 * Math.PI * 46, frac = clamp(m.streak / goalN, 0, 1);
-  const ring = `<div class="relative w-28 h-28 sm:w-32 sm:h-32 shrink-0" title="${left} more night${left === 1 ? '' : 's'} to ${chaseRecord ? `beat your record of ${m.best}` : `the ${goalN}-night mark`}">
+  const ring = `<div class="breathe relative w-28 h-28 sm:w-32 sm:h-32 shrink-0" title="${left} more night${left === 1 ? '' : 's'} to ${chaseRecord ? `beat your record of ${m.best}` : `the ${goalN}-night mark`}">
       <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
         <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(148,163,184,.12)" stroke-width="6"/>
         <circle cx="50" cy="50" r="46" fill="none" stroke="${m.streak ? '#10B981' : '#F59E0B'}" stroke-width="6" stroke-linecap="round"
-          style="stroke-dasharray:${RC.toFixed(1)};stroke-dashoffset:${(RC * (1 - frac)).toFixed(1)};transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1);${frac > 0 ? 'filter:drop-shadow(0 0 6px rgba(16,185,129,.5))' : ''}"/></svg>
+          class="ring-in" style="--circ:${RC.toFixed(1)};stroke-dasharray:${RC.toFixed(1)};stroke-dashoffset:${(RC * (1 - frac)).toFixed(1)};transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1);${frac > 0 ? 'filter:drop-shadow(0 0 6px rgba(16,185,129,.5))' : ''}"/>
+        <g class="orbit slow"><circle cx="50" cy="4" r="1.9" fill="#fff" opacity=".85"/></g></svg>
       <div class="absolute inset-0 grid place-items-center text-center"><div>
-        <p class="text-4xl sm:text-5xl font-bold tracking-tight leading-none ${m.streak ? 'text-sage' : 'text-warn'}">${m.streak}</p>
+        <p data-count class="text-4xl sm:text-5xl font-bold tracking-tight leading-none ${m.streak ? 'text-sage' : 'text-warn'}">${m.streak}</p>
         <p class="text-[10px] uppercase tracking-wider text-muted mt-1">${chaseRecord ? `record ${m.best}` : `of ${goalN}`}</p></div></div>
     </div>`;
   // Identity: shown while 8 of the last 10 nights were on time
@@ -2433,7 +2467,7 @@ function renderHero() {
       ${ring}
       <div class="min-w-0"><p id="sk-head" class="text-base sm:text-lg font-semibold leading-snug"></p><p id="sk-sub" class="text-sm text-muted mt-1"></p></div>
     </div>
-    <div class="flex justify-between sm:justify-start sm:gap-3 mt-5">${chain}</div>
+    <div id="sk-chain" class="flex justify-between sm:justify-start sm:gap-3 mt-5">${chain}</div>
     ${identity}
     <div class="flex flex-wrap items-center gap-2 mt-4">
       <button id="sk-log" class="btn btn-primary !py-2 hidden">Log last night</button>
@@ -2469,7 +2503,8 @@ function tickStreak() {
     if (now >= redAt && now < tn.wake - 4 * 3600000) { h = 'Tonight is a red night'; s2 = `You're still up after ${fmtClock(minOfDay(redAt))}. Don't make it worse: sleep now and still get up at ${fmtClock(targets().wake)}.`; }
     else if (now >= redAt - 45 * 60000 && now < redAt) s2 = `In ${Math.ceil((redAt - now) / 60000)} min tonight turns red. ` + s2;
   }
-  head.textContent = h; sub.textContent = s2;
+  if (head.textContent !== h) { head.textContent = h; Motion.bump(head); }
+  sub.textContent = s2;
   head.className = `text-base sm:text-lg font-semibold leading-snug ${hot ? 'text-warn' : 'text-crisp'}`;
   $('#sk-log')?.classList.toggle('hidden', !unlogged);
 }
@@ -2480,8 +2515,10 @@ function tickNight() {
   const el = $('#night-screen'); if (!el) return;
   const tn = tonight(), now = tn.now, t = targets();
   const active = state.nights.length > 0 && now >= tn.dim && now < tn.wake - 3600000 && ui.nightOff !== tn.key;
+  const was = !el.classList.contains('hidden');
   el.classList.toggle('hidden', !active);
   document.documentElement.style.overflow = active ? 'hidden' : '';
+  if (was !== active) { Motion.layer(); if (was) Motion.replay(); }
   if (!active) return;
   const redAt = tn.bed + (RED.bedLateMin - t.off) * 60000;
   const cd = ms => { const x = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(x / 3600)}:${pad(Math.floor((x % 3600) / 60))}:${pad(x % 60)}`; };
@@ -2494,7 +2531,7 @@ function tickNight() {
   else { phase = 2; label = 'Red night'; big = fmtDur(possible); bigCls = 'text-red-400';
     sub = `That's all the sleep left if you close your eyes now. Keep the alarm at ${fmtClock(t.wake)}; sleeping in only makes tomorrow night worse.`; }
   $('#ns-label').textContent = label;
-  const b = $('#ns-big'); b.textContent = big; b.className = `text-6xl sm:text-7xl font-bold tracking-tight mt-3 ${bigCls}`;
+  const b = $('#ns-big'); Motion.roll(b, big); b.className = `text-6xl sm:text-7xl font-bold tracking-tight mt-3 ${bigCls}`;
   $('#ns-sub').textContent = sub;
   const step = (i, name, at, cls) => `<div class="flex items-center justify-between rounded-xl px-4 py-3 border ${i === phase ? 'bg-white/[0.05] border-line' : 'border-transparent'}">
       <span class="text-sm ${i === phase ? 'text-crisp font-medium' : i < phase ? 'text-muted line-through decoration-white/20' : 'text-muted'}">${name}</span>
@@ -2511,7 +2548,7 @@ function kpiCard(i, label, value, sub, tone, extra = '') {
   const color = { sage: 'text-sage', warn: 'text-warn', accent: 'text-indigo-300', crisp: 'text-crisp' }[tone];
   return `<div class="card card-hover p-4 sm:p-5 fade-up" style="animation-delay:${i * 60}ms">
     <p class="text-[11px] sm:text-xs uppercase tracking-wider text-muted font-medium">${label}</p>
-    <p class="text-3xl sm:text-4xl font-bold tracking-tight mt-2 ${color}">${value}</p>
+    <p data-count class="text-3xl sm:text-4xl font-bold tracking-tight mt-2 ${color}">${value}</p>
     ${extra}<p class="text-xs text-muted mt-2 leading-relaxed">${sub}</p></div>`;
 }
 
@@ -2540,33 +2577,6 @@ function renderKPIs() {
   ].join('');
 }
 
-function renderInsights() {
-  const el = $('#insights'), stats = tagStats(), thr = fmtDur(goalNow() - S().bufferMin);
-  if (!stats.length) {
-    el.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center py-6">
-      <p class="text-sm text-slate-300 font-medium">Not enough tagged nights yet</p>
-      <p class="text-xs text-muted mt-1 max-w-[16rem]">Tap any night and add tags like Late Caffeine or Workout. Insights appear once a tag has been used on two nights.</p></div>`;
-    return;
-  }
-  const pct = v => Math.round(v * 100) + '%';
-  const best = stats[0], worst = stats[stats.length - 1];
-  let html = '';
-  if (best.lift > 0) html += `<div class="rounded-xl bg-sage/10 border border-sage/25 p-3 mb-2">
-      <p class="text-[11px] uppercase tracking-wider text-sage font-semibold">Best for your sleep</p>
-      <p class="text-sm mt-1"><span class="font-semibold">${esc(best.tag)}</span> nights get a check <span class="font-semibold text-sage">${pct(best.rate)}</span> of the time, vs ${pct(best.base)} without.</p></div>`;
-  if (worst.lift < 0 && worst !== best) html += `<div class="rounded-xl bg-warn/10 border border-warn/25 p-3 mb-2">
-      <p class="text-[11px] uppercase tracking-wider text-warn font-semibold">Costing you sleep</p>
-      <p class="text-sm mt-1"><span class="font-semibold">${esc(worst.tag)}</span> nights get a check only <span class="font-semibold text-warn">${pct(worst.rate)}</span> of the time, averaging ${fmtDur(worst.avgDiff)} less sleep.</p></div>`;
-  if (!html) html = `<p class="text-sm text-muted mb-2">No tag stands out yet. Keep tagging.</p>`;
-  html += `<ul class="mt-4 space-y-3">` + stats.map(s => `<li>
-      <div class="flex items-baseline justify-between text-xs mb-1">
-        <span class="text-slate-200 font-medium">${esc(s.tag)} <span class="text-muted font-normal">· ${s.n} nights</span></span>
-        <span class="${s.lift > 0 ? 'text-sage' : s.lift < 0 ? 'text-warn' : 'text-muted'} font-semibold">${pct(s.rate)}</span></div>
-      <div class="h-1.5 rounded-full bg-white/5 overflow-hidden"><div class="h-full rounded-full" style="width:${s.rate * 100}%;background:${s.lift > 0 ? '#10B981' : s.lift < 0 ? '#F59E0B' : '#6366F1'}"></div></div></li>`).join('') + `</ul>
-    <p class="text-[11px] text-muted/80 mt-4">Share of nights with a check. Small sample, not proof.</p>`;
-  el.innerHTML = html;
-}
-
 /** Proportional mini-bar of sleep stages. */
 function stageBar(n, cls = 'h-1.5') {
   if (!n.stages) return '';
@@ -2578,14 +2588,12 @@ function stageBar(n, cls = 'h-1.5') {
 function renderLog() {
   const ns = sortedNights().reverse();
   $('#log-count').textContent = ns.length ? `${ns.length} night${ns.length === 1 ? '' : 's'}` : '';
-  $('#log').innerHTML = ns.map(n => {
+  $('#log').innerHTML = ns.map((n, i) => {
     const v = verdict(n), ok = v === 'check', red = v === 'red';
-    const tags = (n.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join('') || `<span class="text-xs text-muted/60">+ add tags</span>`;
-    return `<button data-date="${n.date}" class="night-row w-full text-left grid grid-cols-[1fr_auto] sm:grid-cols-[130px_200px_130px_1fr] gap-x-4 gap-y-1.5 items-center px-2 sm:px-3 py-3 rounded-xl hover:bg-white/[0.035] transition border-t border-line/60 first:border-t-0">
+    return `<button data-date="${n.date}" style="--i:${Math.min(i, 14)}" class="night-row kid w-full text-left grid grid-cols-[1fr_auto] sm:grid-cols-[130px_200px_1fr] gap-x-4 gap-y-1.5 items-center px-2 sm:px-3 py-3 rounded-xl hover:bg-white/[0.035] transition border-t border-line/60 first:border-t-0">
       <span class="text-sm font-medium">${fmtDateLong(n.date)}</span>
       <span class="text-sm font-semibold sm:order-3 text-right sm:text-left ${red ? 'text-red-400' : ok ? 'text-sage' : 'text-warn'}">${fmtDur(n.asleepMin)}<span title="Sleep score" class="ml-2 inline-block min-w-[2rem] text-center rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] ${scoreTone(sleepScore(n).total, red).cls}">${sleepScore(n).total}</span></span>
       <span class="text-xs sm:text-sm text-muted sm:order-2 flex items-center gap-2"><i class="w-1.5 h-1.5 rounded-full shrink-0 ${red ? 'bg-red-500' : ok ? 'bg-sage' : 'bg-warn'}" title="${esc(checkLine(n))}"></i>${fmtTime(n.bed)} → ${fmtTime(n.wake)}${red ? '<span class="ml-1 rounded-md bg-red-500/15 text-red-300 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide">Red</span>' : ''}</span>
-      <span class="sm:order-4 col-span-2 sm:col-span-1 flex flex-wrap items-center gap-1.5">${tags}</span>
     </button>`;
   }).join('');
 }
@@ -2602,7 +2610,7 @@ const targetLines = {
     (opts.lines || []).forEach(l => {
       const py = y.getPixelForValue(l.value);
       ctx.save();
-      ctx.strokeStyle = l.color; ctx.lineWidth = 1.5; ctx.setLineDash(l.dash || [6, 5]);
+      ctx.strokeStyle = l.color; ctx.lineWidth = 1.5; ctx.setLineDash(l.dash || [6, 5]); ctx.lineDashOffset = -Motion.flow * 14;   // dashes travel along the line
       ctx.beginPath(); ctx.moveTo(left, py); ctx.lineTo(right, py); ctx.stroke(); ctx.setLineDash([]);
       ctx.font = '600 11px Inter, sans-serif';
       const w = ctx.measureText(l.label).width + 12, ly = l.below ? py + 5 : py - 21;
@@ -2613,10 +2621,30 @@ const targetLines = {
   }
 };
 
+/** Plugin: a soft pulse around the newest bar or point, so the eye lands on last night. */
+const livePulse = {
+  id: 'livePulse',
+  afterDatasetsDraw(chart) {
+    if (!Motion.flow) return;
+    const data = chart.data.datasets[0].data, els = chart.getDatasetMeta(0).data;
+    let i = data.length - 1; while (i >= 0 && data[i] == null) i--;
+    const el = els[i]; if (!el) return;
+    const p = (Motion.flow % 2.2) / 2.2, grow = p * 9, ctx = chart.ctx;
+    ctx.save(); ctx.globalAlpha = .75 * (1 - p); ctx.lineWidth = 2;
+    ctx.strokeStyle = el.options.pointStyle ? el.options.backgroundColor : [].concat(chart.data.datasets[0].backgroundColor)[i] || '#fff';
+    ctx.beginPath();
+    if (el.width) { const top = Math.min(el.y, el.base), h = Math.abs(el.base - el.y); ctx.roundRect(el.x - el.width / 2 - grow, top - grow, el.width + 2 * grow, h + 2 * grow, 6 + grow); }
+    else ctx.arc(el.x, el.y, 4 + grow * 1.4, 0, Math.PI * 2);
+    ctx.stroke(); ctx.restore();
+  }
+};
+/** Bars and points arrive left to right instead of all at once. */
+const chartEntrance = count => ({ duration: 900, easing: 'easeOutQuart', delay: c => (c.type === 'data' && c.mode === 'default' ? c.dataIndex * (650 / Math.max(1, count)) : 0) });
+
 function baseOptions(dates) {
   return {
     responsive: true, maintainAspectRatio: false,
-    animation: { duration: 600, easing: 'easeOutQuart' },
+    animation: chartEntrance(dates.length),
     onClick: (_e, els) => { if (els.length) openNight(dates[els[0].index]); },
     onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
     plugins: {
@@ -2662,7 +2690,7 @@ function renderCharts() {
       return [`Bed ${fmtTime(n.bed)} (${dev(d.bed)})`, `Wake ${fmtTime(n.wake)} (${dev(d.wake)})`, `Asleep ${fmtDur(n.asleepMin)} · score ${sleepScore(n).total}`, checkLine(n)]; }
   };
   charts.timeline = new Chart($('#chart-timeline'), {
-    type: 'bar', plugins: [targetLines],
+    type: 'bar', plugins: [targetLines, livePulse],
     data: { labels, datasets: [{ data: windows, backgroundColor: ns.map(n => nightRgba(n, goalHit(n))),
       hoverBackgroundColor: ns.map(n => nightHex(n, goalHit(n))), borderRadius: 6, borderSkipped: false, maxBarThickness: thick }] },
     options: o1
@@ -2682,7 +2710,7 @@ function renderCharts() {
       return lines; }
   };
   charts.duration = new Chart($('#chart-duration'), {
-    type: 'bar', plugins: [targetLines],
+    type: 'bar', plugins: [targetLines, livePulse],
     data: { labels, datasets: [{ data: hours, backgroundColor: ns.map(n => nightRgba(n, goalHit(n))),
       hoverBackgroundColor: ns.map(n => nightHex(n, goalHit(n))), borderRadius: 6, maxBarThickness: thick + 6 }] },
     options: o2
@@ -2740,7 +2768,7 @@ function renderProgress() {
   };
   let better = 0, worse = 0, compared = 0;
   const enough = prev && prev.n >= 3 && cur.n >= 3;
-  const tiles = metrics.map(m => {
+  const tiles = metrics.map((m, i) => {
     const [label, now, before, , fmtD, higherBetter, minChange] = m;
     let chip = '', tone = 'text-crisp';
     if (enough && before != null && label !== 'Nights logged') {
@@ -2757,9 +2785,9 @@ function renderProgress() {
         tone = good ? 'text-sage' : 'text-warn';
       }
     }
-    return `<div class="rounded-2xl bg-obsidian/60 border border-line px-4 py-3">
+    return `<div class="kid rounded-2xl bg-obsidian/60 border border-line px-4 py-3" style="--i:${i}">
       <p class="text-[11px] uppercase tracking-wider text-muted font-medium">${label}</p>
-      <p class="text-2xl font-bold mt-1 ${tone}">${showVal(m, 'cur')}</p>
+      <p data-count class="text-2xl font-bold mt-1 ${tone}">${showVal(m, 'cur')}</p>
       ${enough && before != null ? `<p class="text-[11px] text-muted mt-0.5">was ${showVal(m, 'prev')}${chip ? ` · ${chip}` : ''}</p>` : ''}</div>`;
   }).join('');
   $('#pg-grid').innerHTML = tiles;
@@ -2779,11 +2807,11 @@ function renderProgress() {
   if (typeof Chart === 'undefined') return;
   const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim().split(/\s+/).join(',');
   charts.progress = new Chart($('#chart-progress'), {
-    type: 'line', plugins: [targetLines],
+    type: 'line', plugins: [targetLines, livePulse],
     data: { labels: weeks.map(w => w.label), datasets: [{ data: weeks.map(w => w.score), spanGaps: true, tension: .35, borderWidth: 2.5,
       borderColor: `rgb(${accent})`, backgroundColor: `rgba(${accent},.12)`, fill: true,
       pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: weeks.map(w => w.score == null ? 'transparent' : w.red ? '#EF4444' : w.score >= HIGH_SCORE ? '#10B981' : w.score >= 60 ? '#818CF8' : '#F59E0B'), pointBorderWidth: 0 }] },
-    options: { responsive: true, maintainAspectRatio: false, animation: { duration: 600 },
+    options: { responsive: true, maintainAspectRatio: false, animation: chartEntrance(12),
       plugins: { legend: { display: false }, targetLines: { lines: [{ value: HIGH_SCORE, color: 'rgba(16,185,129,.6)', textColor: '#6EE7B7', dash: [4, 4], label: `${HIGH_SCORE} = strong`, below: false }] },
         tooltip: { backgroundColor: '#1C2333', borderColor: '#2C3550', borderWidth: 1, padding: 10, cornerRadius: 10, displayColors: false,
           callbacks: { title: it => `Week to ${weeks[it[0].dataIndex].label}`, label: it => { const w = weeks[it.dataIndex]; return w.score == null ? 'No nights logged' : [`Average score ${w.score}`, `${w.n} night${w.n === 1 ? '' : 's'} · ${w.red} red`]; } } } },
@@ -2816,7 +2844,7 @@ function tickWindDown() {
     frac = (now - bed) / (wake - bed);
   }
   $('#wd-label').textContent = label;
-  $('#wd-count').textContent = count;
+  Motion.roll($('#wd-count'), count);
   $('#wd-count').style.color = phase === 0 ? '#F8FAFC' : color;
   $('#wd-hint').textContent = hint;
   $('#wd-bar').style.width = clamp(frac * 100, 0, 100) + '%';
@@ -2832,6 +2860,163 @@ function tickWindDown() {
   }).join('');
   const ul = $('#wd-steps'); if (ul.dataset.sig !== html) { ul.innerHTML = html; ul.dataset.sig = html; }   // avoid needless DOM churn
 }
+
+/* ───────────── 8b. Motion ─────────────
+   Plays each card's entrance when it is first scrolled into view, counts its numbers up, and runs the moving sky,
+   the mouse tilt and the chart loop. Everything here is decoration: with "reduce motion" switched on in the
+   system settings none of it runs and the page shows its final state straight away. */
+const Motion = (() => {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const known = new WeakSet(), counting = new WeakSet(), visibleCharts = new Set();
+  const M = { flow: 0 };
+  let io = null, tint = () => {};
+
+  /** Count every number inside [data-count] up from 0. Clock times such as 23:00 are left alone. */
+  function countIn(root) {
+    root.querySelectorAll('[data-count]').forEach(el => {
+      if (counting.has(el)) return;
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), parts = [];
+      while (w.nextNode()) { const s = w.currentNode.nodeValue; if (/\d/.test(s) && !/\d:\d/.test(s)) parts.push([w.currentNode, s]); }
+      if (!parts.length) return;
+      counting.add(el);
+      const t0 = performance.now(), dur = 1200; let done = false;
+      const end = () => { if (done) return; done = true; counting.delete(el); parts.forEach(([n, s]) => n.nodeValue = s); };
+      const step = now => { if (done) return; const p = clamp((now - t0) / dur, 0, 1); if (p >= 1) return end();
+        const e = 1 - Math.pow(1 - p, 3);
+        parts.forEach(([n, s]) => n.nodeValue = s.replace(/\d+/g, d => String(Math.round(+d * e)).padStart(d.length, '0')));
+        requestAnimationFrame(step); };
+      requestAnimationFrame(step); setTimeout(end, dur + 400);          // safety net if the tab goes to the background
+    });
+  }
+
+  const host = card => card.closest('#kpis') || card;                    // the KPI cards are rebuilt, so their section remembers
+  function play(card) {
+    const h = host(card); h.classList.remove('settled'); card.classList.remove('wait');
+    countIn(card);
+    card.querySelectorAll('canvas').forEach(cv => { const c = typeof Chart !== 'undefined' && Chart.getChart(cv); if (c) { c.reset(); c.update(); } });
+    clearTimeout(h.settleTimer); h.settleTimer = setTimeout(() => h.classList.add('settled'), 2600);
+  }
+
+  /** Register new cards: each waits, hidden, until it scrolls into view. Called after every render. */
+  M.scan = () => {
+    tint(); M.segs();
+    if (calm || !io) return;
+    $$('.card.fade-up').forEach(c => { if (known.has(c)) return; known.add(c);
+      if (host(c).classList.contains('settled')) return;
+      c.classList.add('wait'); io.observe(c); });
+  };
+  /** Play the entrances again for the cards on screen (after the night screen or the morning reveal closes). */
+  M.replay = () => { if (calm) return;
+    $$('.card.fade-up').forEach(c => { const r = c.getBoundingClientRect(); if (!r.height || r.top > innerHeight || r.bottom < 0) return;
+      c.classList.add('wait'); void c.offsetWidth; play(c); }); };
+  /** Replay just one card's inner parts, e.g. after switching the Progress period. */
+  M.kids = card => { if (calm || card.classList.contains('wait')) return; const c = card.querySelector('.kid') && card;
+    if (!c) return; c.classList.remove('settled'); countIn(c); clearTimeout(c.settleTimer); c.settleTimer = setTimeout(() => c.classList.add('settled'), 1600); };
+
+  /** Soft fade when a text changes. */
+  M.bump = (el, delay = 0) => { if (!calm && el.animate) el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 550, delay, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); };
+
+  /** Countdown text where only the digits that changed roll in. */
+  M.roll = (el, text) => {
+    if (calm) { if (el.textContent !== text) el.textContent = text; return; }
+    const old = el.dataset.roll || ''; if (old === text) return;
+    el.dataset.roll = text;
+    if (old.length !== text.length || el.children.length !== text.length) {
+      el.replaceChildren(...[...text].map(ch => { const s = document.createElement('span'); s.className = 'rd'; s.textContent = ch === ' ' ? '\u00a0' : ch; return s; }));
+      return;
+    }
+    [...text].forEach((ch, i) => { if (old[i] === ch) return; const s = el.children[i]; s.textContent = ch === ' ' ? '\u00a0' : ch;
+      s.classList.remove('rd-in'); void s.offsetWidth; s.classList.add('rd-in'); });
+  };
+
+  /** Slide each range switch's highlight to the chosen button. */
+  M.segs = () => $$('.seg').forEach(s => { const on = s.querySelector('.on'); if (!on || !on.offsetWidth) return;
+    s.style.setProperty('--sx', on.offsetLeft + 'px'); s.style.setProperty('--sw', on.offsetWidth + 'px'); });
+
+  /** Keep the sky visible above the full-page night screen and morning reveal (dimmed there). */
+  const overlay = () => (!$('#reveal').classList.contains('hidden') ? 46 : !$('#night-screen').classList.contains('hidden') ? 41 : 0);
+  M.layer = () => { const z = overlay(), cv = $('#sky'); cv.style.zIndex = z; cv.style.opacity = z ? .5 : 1; };
+
+  function sky() {
+    const cv = $('#sky'), g = cv.getContext('2d'); if (!g) return;
+    let W = 0, H = 0, stars = [], shoot = null, nextShoot = 2500, mx = 0, my = 0, px = 0, py = 0, last = 0, rgb = '99,102,241';
+    tint = () => { rgb = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim().split(/\s+/).join(',') || rgb; };
+    const size = () => {
+      const dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight, newW = w !== W;
+      W = w; H = h; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (newW) stars = [...Array(clamp(Math.round(W * H / 8000), 60, 190))].map(() => ({ x: Math.random(), y: Math.random(), z: .25 + Math.random() * .75, p: Math.random() * 6.3, s: .5 + Math.random() * 1.4, c: Math.random() < .3 }));
+    };
+    size(); tint(); addEventListener('resize', size);
+    addEventListener('pointermove', e => { mx = e.clientX / W - .5; my = e.clientY / H - .5; }, { passive: true });
+    const wrap = (v, n) => ((v % n) + n) % n;
+    const frame = now => {
+      requestAnimationFrame(frame);
+      const z = overlay();
+      if (document.hidden || now - last < (z ? 60 : 32)) return;        // about 30 fps, half that on the night screen
+      last = now; const t = now / 1000;
+      px += (mx - px) * .06; py += (my - py) * .06;
+      g.clearRect(0, 0, W, H);
+      for (const s of stars) {
+        const x = wrap(s.x * W + t * 5 * s.z - px * 50 * s.z, W), y = wrap(s.y * H - scrollY * .12 * s.z - py * 36 * s.z, H);
+        g.globalAlpha = (.2 + .8 * (.5 + .5 * Math.sin(t * s.s + s.p))) * s.z * .85;
+        g.fillStyle = s.c ? `rgb(${rgb})` : '#E2E8F0';
+        g.beginPath(); g.arc(x, y, s.z * 1.5, 0, 6.3); g.fill();
+      }
+      if (!shoot && !z && now > nextShoot) shoot = { x: W * (.1 + Math.random() * .6), y: H * Math.random() * .4, t: now, a: .35 + Math.random() * .3 };
+      if (shoot) {
+        const p = (now - shoot.t) / 1000;
+        if (p >= 1) { shoot = null; nextShoot = now + 5000 + Math.random() * 7000; }
+        else { const d = p * 460, cx = Math.cos(shoot.a), sy = Math.sin(shoot.a), x = shoot.x + cx * d, y = shoot.y + sy * d, l = 130 * Math.sin(p * Math.PI);
+          const gr = g.createLinearGradient(x, y, x - cx * l, y - sy * l); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.globalAlpha = Math.sin(p * Math.PI); g.strokeStyle = gr; g.lineWidth = 2; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x - cx * l, y - sy * l); g.stroke(); }
+      }
+      g.globalAlpha = 1;
+    };
+    requestAnimationFrame(frame);
+  }
+
+  /** Redraw the charts that are on screen, so target lines flow and the newest night pulses. */
+  function chartLoop() {
+    const seen = new IntersectionObserver(es => es.forEach(e => visibleCharts[e.isIntersecting ? 'add' : 'delete'](e.target)));
+    $$('canvas[id^="chart-"]').forEach(c => seen.observe(c));
+    let last = 0;
+    const loop = now => { requestAnimationFrame(loop);
+      if (document.hidden || !visibleCharts.size || now - last < 40 || overlay()) return;
+      last = now; M.flow = now / 1000;
+      for (const k in charts) if (visibleCharts.has(charts[k].canvas)) charts[k].draw(); };
+    requestAnimationFrame(loop);
+  }
+
+  /** Cards lean towards the mouse; buttons ripple where they are pressed. */
+  function pointer() {
+    let cur = null;
+    const rest = () => { if (cur) { cur.style.setProperty('--rx', '0deg'); cur.style.setProperty('--ry', '0deg'); cur = null; } };
+    document.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      const c = e.target.closest && e.target.closest('.card.fade-up'); if (c !== cur) rest(); if (!c) return; cur = c;
+      const r = c.getBoundingClientRect(), x = clamp((e.clientX - r.left) / r.width, 0, 1), y = clamp((e.clientY - r.top) / r.height, 0, 1);
+      const max = Math.min(6, 1900 / Math.max(r.width, r.height));        // wide cards lean less, so their edges don't swing
+      c.style.setProperty('--mx', x * 100 + '%'); c.style.setProperty('--my', y * 100 + '%');
+      c.style.setProperty('--ry', ((x - .5) * max).toFixed(2) + 'deg'); c.style.setProperty('--rx', ((.5 - y) * max).toFixed(2) + 'deg');
+    }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', rest);
+    document.addEventListener('pointerdown', e => {
+      const b = e.target.closest && e.target.closest('.btn'); if (!b) return;
+      const r = b.getBoundingClientRect(), s = document.createElement('span'); s.className = 'btn-ripple';
+      s.style.left = e.clientX - r.left + 'px'; s.style.top = e.clientY - r.top + 'px'; b.appendChild(s); setTimeout(() => s.remove(), 700);
+    });
+  }
+
+  /** Once, before the first render. */
+  M.init = () => {
+    const ro = new ResizeObserver(M.segs); $$('.seg').forEach(s => ro.observe(s));
+    if (calm) return;
+    io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); play(e.target); }), { rootMargin: '0px 0px -7% 0px' });
+    sky(); chartLoop(); pointer();
+  };
+  return M;
+})();
 
 /* ───────────── 9. Modals, forms & events ───────────── */
 function openModal(id) { $('#' + id).classList.add('open'); }
@@ -2857,16 +3042,12 @@ function syncNightForm() {
     $('#nm-h').value = Math.floor(a / 60); $('#nm-m').value = a % 60;
   }
 }
-function renderModalTags() {
-  $('#nm-tags').innerHTML = S().tags.map(t => `<button type="button" class="chip chip-toggle ${ui.modalTags.has(t) ? 'on' : ''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('');
-}
 function openNight(key) {
   const n = key ? state.nights.find(x => x.date === key) : null, t = targets();
-  ui.editing = n ? n.date : null; ui.asleepTouched = !!n; ui.modalTags = new Set(n ? n.tags : []);
+  ui.editing = n ? n.date : null; ui.asleepTouched = !!n;
   $('#nm-title').textContent = n ? fmtDateLong(n.date) : 'Log night';
   $('#nm-delete').classList.toggle('hidden', !n);
   $('#nm-error').classList.add('hidden');
-  $('#nm-newtag').value = '';
   $('#nm-date').value = n ? n.date : dateKey(new Date());
   $('#nm-bed').value = n ? minToHM(minOfDay(n.bed)) : minToHM(t.bed);
   $('#nm-wake').value = n ? minToHM(minOfDay(n.wake)) : minToHM(t.wake);
@@ -2883,7 +3064,7 @@ function openNight(key) {
       <div class="flex justify-between text-xs mt-1"><span class="${cls(d.bed)}">Bed ${dev(d.bed)}</span><span class="${cls(d.wake)}">Wake ${dev(d.wake)}</span></div>
       ${n.stages ? `<div class="mt-3">${stageBar(n, 'h-2')}</div><div class="flex justify-between text-[11px] text-muted mt-1.5"><span>Deep ${fmtDur(n.stages.deep)}</span><span>Core ${fmtDur(n.stages.core)}</span><span>REM ${fmtDur(n.stages.rem)}</span><span>Awake ${fmtDur(n.stages.awake)}</span></div>` : ''}`;
   }
-  renderModalTags(); syncNightForm(); openModal('modal-night');
+  syncNightForm(); openModal('modal-night');
 }
 function saveNight() {
   const err = msg => { const e = $('#nm-error'); e.textContent = msg; e.classList.remove('hidden'); };
@@ -2897,19 +3078,11 @@ function saveNight() {
   const unchanged = old && old.bed === tms.bed && old.wake === tms.wake && old.asleepMin === asleep;
   const night = { date: tms.date, bed: tms.bed, wake: tms.wake, asleepMin: asleep,
     stages: unchanged ? old.stages : null,                       // stage data only stays valid if the times didn't change
-    tags: S().tags.filter(t => ui.modalTags.has(t)), source: unchanged ? old.source : 'manual' };
+    tags: old ? old.tags || [] : [], source: unchanged ? old.source : 'manual' };
   state.nights = state.nights.filter(x => x.date !== ui.editing && x.date !== night.date);
   state.nights.push(night);
   save(); renderAll(); closeModals(); toast(old ? 'Night updated' : 'Night logged');
 }
-function addCustomTag() {
-  const input = $('#nm-newtag'), v = input.value.trim().replace(/\s+/g, ' ');
-  if (!v) return;
-  const existing = S().tags.find(t => t.toLowerCase() === v.toLowerCase());
-  if (!existing) S().tags.push(v);
-  ui.modalTags.add(existing || v); input.value = ''; save(); renderModalTags();
-}
-
 /* — Settings modal — */
 function fillSettings() {
   const s = S();
@@ -2958,7 +3131,7 @@ function clearNights(msg) { state.nights = []; state.pledges = {}; state.isSampl
 
 /* — Wire everything up — */
 function init() {
-  load();
+  load(); Motion.init();
   const linkSync = importFromLink();                       // data sent by the iPhone Shortcut, if any
   window.addEventListener('hashchange', () => { const r = importFromLink(); if (!r) return;
     if (r.paste) showPasteBanner(); else { renderAll(); showSync(r); } window.scrollTo(0, 0); });
@@ -2978,16 +3151,13 @@ function init() {
   // Night modal
   ['nm-date', 'nm-bed', 'nm-wake'].forEach(id => $('#' + id).addEventListener('input', syncNightForm));
   ['nm-h', 'nm-m'].forEach(id => $('#' + id).addEventListener('input', () => { ui.asleepTouched = true; }));
-  $('#nm-tags').addEventListener('click', e => { const b = e.target.closest('[data-tag]'); if (!b) return;
-    const t = b.dataset.tag; ui.modalTags.has(t) ? ui.modalTags.delete(t) : ui.modalTags.add(t); b.classList.toggle('on'); });
-  $('#nm-newtag').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCustomTag(); } });
-  $('#nm-save').onclick = () => { addCustomTag(); saveNight(); };
+  $('#nm-save').onclick = saveNight;
   $('#nm-delete').onclick = () => { state.nights = state.nights.filter(n => n.date !== ui.editing); save(); renderAll(); closeModals(); toast('Night deleted'); };
   $('#log').addEventListener('click', e => { const r = e.target.closest('.night-row'); if (r) openNight(r.dataset.date); });
 
   // Chart range toggles (both charts share one range)
   $$('.range-seg button').forEach(b => b.onclick = () => { ui.range = +b.dataset.range; renderAll(); });
-  $$('#pg-seg button').forEach(b => b.onclick = () => { ui.progRange = +b.dataset.pg; renderProgress(); });
+  $$('#pg-seg button').forEach(b => b.onclick = () => { ui.progRange = +b.dataset.pg; renderProgress(); Motion.segs(); Motion.kids($('#row-progress')); });
 
   // Settings
   $$('#modal-settings input').forEach(i => i.addEventListener('change', applySettings));
@@ -3026,13 +3196,13 @@ function init() {
   $('#paste-shortcut').onclick = () => { closeModals(); window.scrollTo(0, 0); pasteFromShortcut(); };
   renderSyncStatus(); setInterval(renderSyncStatus, 60000);
   let ticks = 0;
-  // Night screen: skipped for this page load if the shortcut just opened the app (so the sync and tags stay usable)
+  // Night screen: skipped for this page load if the shortcut just opened the app (so the sync result stays visible)
   if (linkSync) ui.nightOff = tonight().key;
   $('#ns-open').onclick = () => { ui.nightOff = tonight().key; tickNight(); };
   tickNight();
   setInterval(() => { tickWindDown(); tickStreak(); tickNight(); if (++ticks % 20 === 0) renderCoach(); }, 1000);   // coach re-checks the situation every 20s
   // Fonts load after first paint; redraw canvas labels once Inter is ready
-  if (document.fonts?.ready) document.fonts.ready.then(() => Object.values(charts).forEach(c => c.update('none')));
+  if (document.fonts?.ready) document.fonts.ready.then(() => Object.values(charts).forEach(c => c.update()));
 }
 document.addEventListener('DOMContentLoaded', init);
 </script>
