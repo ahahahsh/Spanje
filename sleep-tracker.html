@@ -12,24 +12,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-  tailwind.config = {
-    theme: {
-      extend: {
-        colors: {
-          // Theme colours come from CSS variables so the whole app can follow last night's sleep score
-          obsidian: 'rgb(var(--bg-rgb) / <alpha-value>)', card: 'rgb(var(--card-rgb) / <alpha-value>)',
-          line: 'rgb(var(--line-rgb) / <alpha-value>)', accent: 'rgb(var(--accent-rgb) / <alpha-value>)',
-          sage: '#10B981', warn: '#F59E0B',
-          muted: '#94A3B8', crisp: '#F8FAFC'
-        },
-        fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
-      }
-    }
-  };
-</script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
 <style>
   html { color-scheme: dark; }
@@ -154,10 +138,10 @@
   #sky { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; }   /* lvh: doesn't resize when Safari's bar hides */
   body { overflow-x: clip; }
   /* Aurora: two wide colour clouds drifting past each other */
-  body::after { content: ''; position: fixed; inset: -25%; z-index: 0; pointer-events: none; opacity: .8;
+  body::after { content: ''; position: fixed; left: 30%; top: 30%; width: 40%; height: 40%; transform: scale(3.75); z-index: 0; pointer-events: none; opacity: .8;   /* drawn small and scaled up: it is only blur, and costs a fraction of the memory */
     background: radial-gradient(38% 26% at 28% 62%, var(--glow), transparent 70%), radial-gradient(34% 22% at 74% 36%, var(--hero-b), transparent 70%);
     animation: aurora 22s ease-in-out infinite alternate; }
-  @keyframes aurora { from { transform: translate(-7%, 6%) rotate(-7deg); } to { transform: translate(8%, -9%) rotate(9deg) scale(1.12); } }
+  @keyframes aurora { from { transform: translate(-26%, 22%) rotate(-7deg) scale(3.75); } to { transform: translate(30%, -34%) rotate(9deg) scale(4.2); } }
   body::before { animation: glowDrift 14s ease-in-out infinite alternate; }
   @keyframes glowDrift { from { translate: -14% -5%; scale: 1; opacity: .75; } to { translate: 14% 8%; scale: 1.2; opacity: 1; } }
 
@@ -170,25 +154,26 @@
   #kpis > :nth-child(3), #row-progress { --fd: 6.2s; }
   .wait, .wait *, .wait *::before, .wait *::after { animation: none !important; }
   .wait { opacity: 0 !important; }
-  .card.fade-up { position: relative; transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    transition: background-color .8s ease, border-color .4s ease, transform .35s ease-out, box-shadow .4s ease, scale .45s cubic-bezier(.34,1.56,.64,1); }
-  .card.fade-up::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .45s ease;
-    background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--accent-rgb) / .15), transparent 70%); }
-  @media (hover: hover) {
+  .card.fade-up { position: relative; contain: layout style; }                    /* a change inside one card never makes the others lay out again */
+  @media (hover: hover) {                                                         /* mouse only: on the phone cards don't react to being touched */
+    .card.fade-up { transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: background-color .8s ease, border-color .4s ease, transform .35s ease-out, box-shadow .4s ease; }
+    .card.fade-up::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .45s ease;
+      background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--accent-rgb) / .15), transparent 70%); }
     .card.fade-up:hover { border-color: var(--border-hover); box-shadow: 0 22px 50px -30px var(--accent-shadow); }
     .card.fade-up:hover::after { opacity: 1; }
   }
-  /* Phone: a card gives way under the finger and lights up where it is touched */
-  .card.fade-up.press { scale: .975; border-color: var(--border-hover); }
-  .card.fade-up.press::after { opacity: 1; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--accent-rgb) / .3), transparent 70%); transition-duration: .12s; }
 
-  /* A light travels around the edge of the score card */
-  @property --edge { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-  .score-hero.fade-up::before { content: ''; position: absolute; inset: -1px; padding: 1.5px; border-radius: inherit; pointer-events: none;
-    background: conic-gradient(from var(--edge), transparent 0 70%, rgb(var(--accent-rgb) / .9) 88%, #fff 94%, transparent 97%);
+  /* A light travels around the edge of the score card: a turning beam behind a fixed frame-shaped mask */
+  .edge { position: absolute; inset: -1px; padding: 1.5px; border-radius: inherit; overflow: hidden; pointer-events: none;
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; animation: edgeRun 6s linear infinite; }
-  @keyframes edgeRun { to { --edge: 360deg; } }
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+  .edge i { position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; margin: -150px 0 0 -150px; transform: scale(4.2); animation: spin 6s linear infinite;
+    background: conic-gradient(transparent 0 70%, rgb(var(--accent-rgb) / .9) 88%, #fff 94%, transparent 97%); }
+
+  /* The ring around the newest night in each chart (placed by the livePulse plugin) */
+  .live { position: absolute; border: 2px solid; pointer-events: none; opacity: 0; animation: livePulse 2.2s linear infinite; }
+  @keyframes livePulse { from { transform: scale(1); opacity: .75; } to { transform: scale(var(--px), var(--py)); opacity: 0; } }
 
   /* Titles slide in, the app name lands letter by letter, check marks draw themselves */
   .card:not(.settled) h2 { animation: titleIn .7s cubic-bezier(.16,1,.3,1) .15s backwards; }
@@ -226,7 +211,6 @@
   .night-row { transition: transform .4s cubic-bezier(.16,1,.3,1), opacity .4s ease, background-color .15s ease !important; }
   #log { overflow-x: hidden; }
   .night-row.far { opacity: .12; transform: translateX(26px) scale(.95); }
-  .night-row:active { transform: scale(.96); background-color: rgb(var(--accent-rgb) / .12); }
   @media (hover: hover) { .night-row:not(.far):hover { transform: translateX(5px); } }
 
   /* Bars grow from the left, then a light runs along them */
@@ -244,7 +228,7 @@
   .settled .ring-in { animation: none; }
   .breathe { animation: breathe 4.2s ease-in-out infinite alternate; }
   @keyframes breathe { to { scale: 1.035; } }
-  .orbit { transform-box: view-box; transform-origin: center; animation: spin 9s linear infinite; }
+  .orbit { pointer-events: none; animation: spin 9s linear infinite; }            /* its own layer, so the ring and its glow aren't redrawn every frame */
   .orbit.slow { animation-duration: 14s; animation-direction: reverse; }
   @keyframes spin { to { rotate: 360deg; } }
 
@@ -257,9 +241,9 @@
 
   /* Moons and small icons */
   @keyframes bob { from { translate: 0 1px; rotate: -4deg; } to { translate: 0 -4px; rotate: 4deg; } }
-  .moon { animation: moonFloat 6s ease-in-out infinite alternate; }
+  .moon { box-shadow: 0 0 20px 1px rgb(var(--accent-rgb) / .32); animation: moonFloat 6s ease-in-out infinite alternate; }
   .moon svg { animation: moonRock 5s ease-in-out infinite alternate; }
-  @keyframes moonFloat { from { box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / 0); } to { translate: 0 -3px; box-shadow: 0 0 26px 2px rgb(var(--accent-rgb) / .45); } }
+  @keyframes moonFloat { to { translate: 0 -3px; } }
   @keyframes moonRock { from { rotate: -14deg; } to { rotate: 12deg; scale: 1.1; } }
   #coach svg { animation: bob 3.6s ease-in-out infinite alternate; }
   #rv-icon.rv-in { animation: breathe 2.6s ease-in-out 1.2s infinite alternate; }
@@ -282,8 +266,6 @@
 
   /* Countdown digits, lists that rebuild, and dialogs */
   .rd { display: inline-block; }
-  .rd-in { animation: rollIn .42s cubic-bezier(.34,1.4,.64,1); }
-  @keyframes rollIn { from { transform: translateY(-.42em); opacity: 0; } }
   #wd-steps > *, #ns-steps > * { animation: slideIn .6s cubic-bezier(.16,1,.3,1) backwards; }
   #wd-steps > :nth-child(2), #ns-steps > :nth-child(2) { animation-delay: .1s; }
   #wd-steps > :nth-child(3), #ns-steps > :nth-child(3) { animation-delay: .2s; }
@@ -295,9 +277,29 @@
   .modal.open .panel > :nth-child(n+4) { animation-delay: .18s; }
   .dropzone svg { animation: bob 2.6s ease-in-out infinite alternate; }
 
+  /* ── iPhone Safari ── */
+  html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+  * { touch-action: manipulation; }                                              /* quick taps never zoom the page */
+  .modal .panel { max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); overscroll-behavior: contain; }   /* dvh: the part Safari's bars leave visible */
+  .modal .grid > *, section.grid > * { min-width: 0; }
+  h1 { white-space: nowrap; }                                                   /* the letters are separate boxes, so the name could break anywhere */
+  @media (max-width: 350px) { h1 { font-size: 15px !important; } header .btn { padding-left: .7rem; padding-right: .7rem; } header, header > div { gap: .5rem !important; } }
+  @media (pointer: coarse) {
+    .modal { backdrop-filter: none; background: rgba(5,7,11,.86); }             /* live blur of a moving page is the slowest thing a phone can draw */
+    input:not([type="checkbox"]), textarea.field, select { font-size: 16px !important; }   /* below 16px Safari zooms in when a field is tapped */
+    .field { min-width: 0; min-height: 44px; }
+    .field[type="date"], .field[type="time"] { display: block; -webkit-appearance: none; appearance: none; text-align: left; }
+    .field::-webkit-date-and-time-value { text-align: left; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
+</style>
+<!-- Tailwind utility classes, generated once instead of in the browser on every visit (that kept the phone busy).
+     Only classes already used in this file exist here: a new utility class has to be added below by hand. Must stay after the style block above. -->
+<style id="tw">
+*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, system-ui, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.bottom-6{bottom:1.5rem}.left-1\/2{left:50%}.z-10{z-index:10}.z-40{z-index:40}.z-\[45\]{z-index:45}.z-\[60\]{z-index:60}.z-\[70\]{z-index:70}.col-span-2{grid-column:span 2 / span 2}.-m-1{margin:-0.25rem}.mx-auto{margin-left:auto;margin-right:auto}.my-3{margin-top:0.75rem;margin-bottom:0.75rem}.my-4{margin-top:1rem;margin-bottom:1rem}.\!mb-2{margin-bottom:0.5rem !important}.-mt-2{margin-top:-0.5rem}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-1\.5{margin-top:0.375rem}.mt-10{margin-top:2.5rem}.mt-2{margin-top:0.5rem}.mt-3{margin-top:0.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.mt-7{margin-top:1.75rem}.mt-8{margin-top:2rem}.mt-9{margin-top:2.25rem}.mt-auto{margin-top:auto}.ml-1{margin-left:0.25rem}.ml-2{margin-left:0.5rem}.ml-5{margin-left:1.25rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-1\.5{height:0.375rem}.h-10{height:2.5rem}.h-12{height:3rem}.h-14{height:3.5rem}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-28{height:7rem}.h-48{height:12rem}.h-5{height:1.25rem}.h-64{height:16rem}.h-72{height:18rem}.h-9{height:2.25rem}.h-full{height:100%}.h-1{height:0.25rem}.h-44{height:11rem}.h-8{height:2rem}.max-h-\[460px\]{max-height:460px}.min-h-\[2\.5rem\]{min-height:2.5rem}.min-h-full{min-height:100%}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-12{width:3rem}.w-14{width:3.5rem}.w-2{width:0.5rem}.w-2\.5{width:0.625rem}.w-28{width:7rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-9{width:2.25rem}.w-full{width:100%}.w-1\.5{width:0.375rem}.w-44{width:11rem}.w-8{width:2rem}.min-w-0{min-width:0px}.min-w-\[2rem\]{min-width:2rem}.min-w-\[3\.25rem\]{min-width:3.25rem}.max-w-3xl{max-width:48rem}.max-w-6xl{max-width:72rem}.max-w-\[90vw\]{max-width:90vw}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.shrink{flex-shrink:1}.grow{flex-grow:1}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-3{--tw-translate-y:0.75rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-rotate-90{--tw-rotate:-90deg;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.transform{transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.resize{resize:both}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-\[1fr_auto\]{grid-template-columns:1fr auto}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.place-items-center{place-items:center}.items-start{align-items:flex-start}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.gap-px{gap:1px}.gap-x-4{column-gap:1rem}.gap-y-1{row-gap:0.25rem}.gap-y-1\.5{row-gap:0.375rem}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-pre{white-space:pre}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-sm{border-radius:0.125rem}.rounded-xl{border-radius:0.75rem}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.border{border-width:1px}.border-2{border-width:2px}.border-t{border-top-width:1px}.border-t-2{border-top-width:2px}.border-dashed{border-style:dashed}.border-accent{--tw-border-opacity:1;border-color:rgb(var(--accent-rgb) / var(--tw-border-opacity, 1))}.border-accent\/25{border-color:rgb(var(--accent-rgb) / 0.25)}.border-accent\/30{border-color:rgb(var(--accent-rgb) / 0.3)}.border-line{--tw-border-opacity:1;border-color:rgb(var(--line-rgb) / var(--tw-border-opacity, 1))}.border-line\/60{border-color:rgb(var(--line-rgb) / 0.6)}.border-sage{--tw-border-opacity:1;border-color:rgb(16 185 129 / var(--tw-border-opacity, 1))}.border-sage\/30{border-color:rgb(16 185 129 / 0.3)}.border-transparent{border-color:transparent}.border-warn\/60{border-color:rgb(245 158 11 / 0.6)}.border-accent\/40{border-color:rgb(var(--accent-rgb) / 0.4)}.border-red-500{--tw-border-opacity:1;border-color:rgb(239 68 68 / var(--tw-border-opacity, 1))}.border-red-500\/40{border-color:rgb(239 68 68 / 0.4)}.border-warn\/30{border-color:rgb(245 158 11 / 0.3)}.border-warn\/40{border-color:rgb(245 158 11 / 0.4)}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.bg-\[\#1C2333\]{--tw-bg-opacity:1;background-color:rgb(28 35 51 / var(--tw-bg-opacity, 1))}.bg-accent{--tw-bg-opacity:1;background-color:rgb(var(--accent-rgb) / var(--tw-bg-opacity, 1))}.bg-accent\/10{background-color:rgb(var(--accent-rgb) / 0.1)}.bg-accent\/15{background-color:rgb(var(--accent-rgb) / 0.15)}.bg-obsidian{--tw-bg-opacity:1;background-color:rgb(var(--bg-rgb) / var(--tw-bg-opacity, 1))}.bg-obsidian\/85{background-color:rgb(var(--bg-rgb) / 0.85)}.bg-sage{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-warn{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-white\/5{background-color:rgb(255 255 255 / 0.05)}.bg-white\/\[0\.03\]{background-color:rgb(255 255 255 / 0.03)}.bg-obsidian\/60{background-color:rgb(var(--bg-rgb) / 0.6)}.bg-sage\/10{background-color:rgb(16 185 129 / 0.1)}.bg-sage\/15{background-color:rgb(16 185 129 / 0.15)}.bg-warn\/10{background-color:rgb(245 158 11 / 0.1)}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-white\/\[0\.04\]{background-color:rgb(255 255 255 / 0.04)}.bg-obsidian\/70{background-color:rgb(var(--bg-rgb) / 0.7)}.bg-red-500{--tw-bg-opacity:1;background-color:rgb(239 68 68 / var(--tw-bg-opacity, 1))}.bg-red-500\/15{background-color:rgb(239 68 68 / 0.15)}.bg-red-500\/20{background-color:rgb(239 68 68 / 0.2)}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-white\/\[0\.05\]{background-color:rgb(255 255 255 / 0.05)}.p-1{padding:0.25rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-8{padding:2rem}.p-2{padding:0.5rem}.\!px-3{padding-left:0.75rem !important;padding-right:0.75rem !important}.\!py-1\.5{padding-top:0.375rem !important;padding-bottom:0.375rem !important}.\!py-2{padding-top:0.5rem !important;padding-bottom:0.5rem !important}.\!py-3{padding-top:0.75rem !important;padding-bottom:0.75rem !important}.px-10{padding-left:2.5rem;padding-right:2.5rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.py-8{padding-top:2rem;padding-bottom:2rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.py-4{padding-top:1rem;padding-bottom:1rem}.pb-16{padding-bottom:4rem}.pb-3{padding-bottom:0.75rem}.pt-2{padding-top:0.5rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.\!text-xs{font-size:0.75rem !important;line-height:1rem !important}.text-2xl{font-size:1.5rem;line-height:2rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-6xl{font-size:3.75rem;line-height:1}.text-7xl{font-size:4.5rem;line-height:1}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-\[10px\]{font-size:10px}.\!text-base{font-size:1rem !important;line-height:1.5rem !important}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.font-normal{font-weight:400}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[\.2em\]{letter-spacing:.2em}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.tracking-wide{letter-spacing:0.025em}.text-accent{--tw-text-opacity:1;color:rgb(var(--accent-rgb) / var(--tw-text-opacity, 1))}.text-indigo-100{--tw-text-opacity:1;color:rgb(224 231 255 / var(--tw-text-opacity, 1))}.text-indigo-200{--tw-text-opacity:1;color:rgb(199 210 254 / var(--tw-text-opacity, 1))}.text-indigo-200\/80{color:rgb(199 210 254 / 0.8)}.text-indigo-300{--tw-text-opacity:1;color:rgb(165 180 252 / var(--tw-text-opacity, 1))}.text-muted{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-muted\/70{color:rgb(148 163 184 / 0.7)}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-warn{--tw-text-opacity:1;color:rgb(245 158 11 / var(--tw-text-opacity, 1))}.text-crisp{--tw-text-opacity:1;color:rgb(248 250 252 / var(--tw-text-opacity, 1))}.text-sage{--tw-text-opacity:1;color:rgb(16 185 129 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208 / var(--tw-text-opacity, 1))}.text-red-200{--tw-text-opacity:1;color:rgb(254 202 202 / var(--tw-text-opacity, 1))}.text-red-300{--tw-text-opacity:1;color:rgb(252 165 165 / var(--tw-text-opacity, 1))}.text-red-400{--tw-text-opacity:1;color:rgb(248 113 113 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.line-through{-webkit-text-decoration-line:line-through;text-decoration-line:line-through}.decoration-white\/20{-webkit-text-decoration-color:rgb(255 255 255 / 0.2);text-decoration-color:rgb(255 255 255 / 0.2)}.underline-offset-4{text-underline-offset:4px}.accent-indigo-500{accent-color:#6366f1}.opacity-0{opacity:0}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.blur{--tw-blur:blur(8px);filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-1000{transition-duration:1000ms}.ease-in-out{transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1)}.ease-out{transition-timing-function:cubic-bezier(0, 0, 0.2, 1)}.first\:border-t-0:first-child{border-top-width:0px}.hover\:bg-white\/\[0\.035\]:hover{background-color:rgb(255 255 255 / 0.035)}.hover\:text-crisp:hover{--tw-text-opacity:1;color:rgb(248 250 252 / var(--tw-text-opacity, 1))}.hover\:text-indigo-300:hover{--tw-text-opacity:1;color:rgb(165 180 252 / var(--tw-text-opacity, 1))}@media (min-width: 640px){.sm\:order-2{order:2}.sm\:order-3{order:3}.sm\:col-span-2{grid-column:span 2 / span 2}.sm\:block{display:block}.sm\:inline{display:inline}.sm\:h-56{height:14rem}.sm\:h-72{height:18rem}.sm\:h-80{height:20rem}.sm\:h-32{height:8rem}.sm\:h-48{height:12rem}.sm\:h-9{height:2.25rem}.sm\:w-32{width:8rem}.sm\:w-48{width:12rem}.sm\:w-9{width:2.25rem}.sm\:w-auto{width:auto}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-\[130px_200px_1fr\]{grid-template-columns:130px 200px 1fr}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:justify-start{justify-content:flex-start}.sm\:gap-4{gap:1rem}.sm\:gap-3{gap:0.75rem}.sm\:gap-6{gap:1.5rem}.sm\:p-12{padding:3rem}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:p-7{padding:1.75rem}.sm\:px-3{padding-left:0.75rem;padding-right:0.75rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:py-7{padding-top:1.75rem;padding-bottom:1.75rem}.sm\:text-left{text-align:left}.sm\:text-5xl{font-size:3rem;line-height:1}.sm\:text-7xl{font-size:4.5rem;line-height:1}.sm\:text-8xl{font-size:6rem;line-height:1}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}.sm\:text-xs{font-size:0.75rem;line-height:1rem}}@media (min-width: 768px){.md\:grid-cols-\[auto_1fr\]{grid-template-columns:auto 1fr}.md\:gap-10{gap:2.5rem}}@media (min-width: 1024px){.lg\:col-span-2{grid-column:span 2 / span 2}.lg\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}}.\[\&\>\*\:last-child\]\:col-span-2>*:last-child{grid-column:span 2 / span 2}@media (min-width: 1024px){.lg\:\[\&\>\*\:last-child\]\:col-span-1>*:last-child{grid-column:span 1 / span 1}}
 </style>
 </head>
 
@@ -2448,7 +2450,7 @@ function renderHero() {
   else if (st.up && st.needUp <= 100) { pNum = `${Math.max(st.needUp, 0)}+`; pText = `tonight lifts you to <b class="text-crisp">${st.up[1]}</b> tomorrow morning.`; pHex = '#10B981'; }
   else { pNum = `${RED_SCORE_CAP}`; pText = `is the most a red night can score. One tonight would drop your 7-day average from ${avgR} to <b class="text-red-400">${Math.round(st.ifRed)}</b>.`; pHex = '#EF4444'; }
   const animate = ui.scoreShown !== last.date + ':' + sc.total;            // only animate when the score itself changed
-  $('#score-card').innerHTML = `
+  $('#score-card').innerHTML = `<span class="edge" aria-hidden="true"><i></i></span>
     <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
       <div><h2 class="text-base font-semibold">Sleep Score</h2><p class="text-xs text-muted mt-0.5">${fmtDateLong(last.date)}</p></div>
       <span class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold border" style="color:${tierHex};border-color:${tierHex}55;background:${tierHex}1A">
@@ -2461,7 +2463,8 @@ function renderHero() {
           <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(148,163,184,.1)" stroke-width="9"/>
           <circle cx="60" cy="60" r="52" fill="none" stroke="url(#score-grad)" stroke-width="9" stroke-linecap="round" class="${animate ? 'ring-anim' : ''}"
             style="--circ:${CIRC.toFixed(1)};stroke-dasharray:${CIRC.toFixed(1)};stroke-dashoffset:${(CIRC * (1 - sc.total / 100)).toFixed(1)}"/>
-          <g class="orbit"><circle cx="60" cy="8" r="2.4" fill="#fff" opacity=".9"/><circle cx="60" cy="8" r="5" fill="${grad[0]}" opacity=".35"/></g></svg>
+        </svg>
+        <svg viewBox="0 0 120 120" class="orbit absolute inset-0 w-full h-full" aria-hidden="true"><circle cx="60" cy="8" r="2.4" fill="#fff" opacity=".9"/><circle cx="60" cy="8" r="5" fill="${grad[0]}" opacity=".35"/></svg>
         <div class="absolute inset-0 grid place-items-center text-center"><div>
           <p id="score-num" class="text-6xl sm:text-7xl font-bold leading-none tracking-tight ${tone.cls}">${sc.total}</p>
           <p class="text-xs uppercase tracking-widest mt-2 ${sc.red ? 'text-red-300 font-semibold' : 'text-muted'}">${sc.label}</p></div></div>
@@ -2505,7 +2508,8 @@ function renderHero() {
         <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(148,163,184,.12)" stroke-width="6"/>
         <circle cx="50" cy="50" r="46" fill="none" stroke="${m.streak ? '#10B981' : '#F59E0B'}" stroke-width="6" stroke-linecap="round"
           class="ring-in" style="--circ:${RC.toFixed(1)};stroke-dasharray:${RC.toFixed(1)};stroke-dashoffset:${(RC * (1 - frac)).toFixed(1)};transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1);${frac > 0 ? 'filter:drop-shadow(0 0 6px rgba(16,185,129,.5))' : ''}"/>
-        <g class="orbit slow"><circle cx="50" cy="4" r="1.9" fill="#fff" opacity=".85"/></g></svg>
+      </svg>
+      <svg viewBox="0 0 100 100" class="orbit slow absolute inset-0 w-full h-full" aria-hidden="true"><circle cx="50" cy="4" r="1.9" fill="#fff" opacity=".85"/></svg>
       <div class="absolute inset-0 grid place-items-center text-center"><div>
         <p data-count class="text-4xl sm:text-5xl font-bold tracking-tight leading-none ${m.streak ? 'text-sage' : 'text-warn'}">${m.streak}</p>
         <p class="text-[10px] uppercase tracking-wider text-muted mt-1">${chaseRecord ? `record ${m.best}` : `of ${goalN}`}</p></div></div>
@@ -2530,13 +2534,18 @@ function renderHero() {
     </div>`;
 }
 
+/** Write text or a class only when it really changed: these run every second, and each needless write makes the browser lay out again. */
+const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
+const setClass = (el, s) => { if (el.className !== s) el.className = s; };
+
 /** Live streak pressure: deadline countdown, what's at stake, and the tab title. Runs every second. */
 function tickStreak() {
   const m = ui.metrics, head = $('#sk-head'), sub = $('#sk-sub');
   const tn = tonight(), { now } = tn, thr = goalNow() - S().bufferMin;
   const cd = ms => { const x = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(x / 3600)}:${pad(Math.floor((x % 3600) / 60))}:${pad(x % 60)}`; };
-  document.title = now >= tn.dim && now < tn.bed ? `In bed in ${Math.ceil((tn.bed - now) / 60000)}m · Nocturne`
-                 : now >= tn.bed ? 'Past bedtime · Nocturne' : 'Nocturne · 8-Hour Sleep Tracker';
+  const title = now >= tn.dim && now < tn.bed ? `In bed in ${Math.ceil((tn.bed - now) / 60000)}m · Nocturne`
+              : now >= tn.bed ? 'Past bedtime · Nocturne' : 'Nocturne · 8-Hour Sleep Tracker';
+  if (document.title !== title) document.title = title;
   if (!m || !head) return;
   const n = m.streak, nights = `${n} night${n === 1 ? '' : 's'}`;
   const unlogged = m.last.date < tn.prevKey && now > tn.prevWake + 2 * 3600000;     // a finished night is missing from the log
@@ -2560,8 +2569,8 @@ function tickStreak() {
     else if (now >= redAt - 45 * 60000 && now < redAt) s2 = `In ${Math.ceil((redAt - now) / 60000)} min tonight turns red. ` + s2;
   }
   if (head.textContent !== h) { head.textContent = h; Motion.bump(head); }
-  sub.textContent = s2;
-  head.className = `text-base sm:text-lg font-semibold leading-snug ${hot ? 'text-warn' : 'text-crisp'}`;
+  setText(sub, s2);
+  setClass(head, `text-base sm:text-lg font-semibold leading-snug ${hot ? 'text-warn' : 'text-crisp'}`);
   $('#sk-log')?.classList.toggle('hidden', !unlogged);
 }
 
@@ -2586,9 +2595,9 @@ function tickNight() {
     sub = `Asleep now you'd still get ${fmtDur(possible)}. After ${fmtClock(minOfDay(redAt))} this becomes a red night.`; }
   else { phase = 2; label = 'Red night'; big = fmtDur(possible); bigCls = 'text-red-400';
     sub = `That's all the sleep left if you close your eyes now. Keep the alarm at ${fmtClock(t.wake)}; sleeping in only makes tomorrow night worse.`; }
-  $('#ns-label').textContent = label;
-  const b = $('#ns-big'); Motion.roll(b, big); b.className = `text-6xl sm:text-7xl font-bold tracking-tight mt-3 ${bigCls}`;
-  $('#ns-sub').textContent = sub;
+  setText($('#ns-label'), label);
+  const b = $('#ns-big'); Motion.roll(b, big); setClass(b, `text-6xl sm:text-7xl font-bold tracking-tight mt-3 ${bigCls}`);
+  setText($('#ns-sub'), sub);
   const step = (i, name, at, cls) => `<div class="flex items-center justify-between rounded-xl px-4 py-3 border ${i === phase ? 'bg-white/[0.05] border-line' : 'border-transparent'}">
       <span class="text-sm ${i === phase ? 'text-crisp font-medium' : i < phase ? 'text-muted line-through decoration-white/20' : 'text-muted'}">${name}</span>
       <span class="text-sm font-semibold ${cls}">${fmtClock(minOfDay(at))}</span></div>`;
@@ -2677,24 +2686,25 @@ const targetLines = {
   }
 };
 
-/** Plugin: a soft pulse around the newest bar or point, so the eye lands on last night. */
+/** Plugin: a soft pulse around the newest bar or point, so the eye lands on last night. The pulse is a small element on top of
+    the canvas that CSS animates, so the chart itself is not redrawn for it. Motion sets chart.$sweep (0–1) for the light that passes over the bars. */
 const livePulse = {
   id: 'livePulse',
   afterDatasetsDraw(chart) {
-    if (!Motion.flow) return;
     const data = chart.data.datasets[0].data, els = chart.getDatasetMeta(0).data;
     let i = data.length - 1; while (i >= 0 && data[i] == null) i--;
     const el = els[i]; if (!el) return;
-    const p = (Motion.flow % 2.2) / 2.2, grow = p * 9, ctx = chart.ctx;
-    ctx.save(); ctx.globalAlpha = .75 * (1 - p); ctx.lineWidth = 2;
-    ctx.strokeStyle = el.options.pointStyle ? el.options.backgroundColor : [].concat(chart.data.datasets[0].backgroundColor)[i] || '#fff';
-    ctx.beginPath();
-    if (el.width) { const top = Math.min(el.y, el.base), h = Math.abs(el.base - el.y); ctx.roundRect(el.x - el.width / 2 - grow, top - grow, el.width + 2 * grow, h + 2 * grow, 6 + grow); }
-    else ctx.arc(el.x, el.y, 4 + grow * 1.4, 0, Math.PI * 2);
-    ctx.stroke(); ctx.restore();
+    const ctx = chart.ctx, bar = !!el.width, box = chart.canvas.parentNode;
+    const w = bar ? el.width : 9, h = bar ? Math.abs(el.base - el.y) : 9, x0 = el.x - w / 2, y0 = bar ? Math.min(el.y, el.base) : el.y - h / 2;
+    const color = bar ? [].concat(chart.data.datasets[0].backgroundColor)[i] || '#fff' : el.options.backgroundColor, key = [x0, y0, w, h].map(Math.round) + color;
+    if (chart.$liveKey !== key && isFinite(x0 + y0 + w + h)) {
+      chart.$liveKey = key;
+      let ring = box.querySelector('.live'); if (!ring) { ring = document.createElement('i'); ring.className = 'live'; box.appendChild(ring); }
+      ring.style.cssText = `left:${x0.toFixed(1)}px;top:${y0.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;border-color:${color};border-radius:${bar ? 6 : 99}px;--px:${(1 + (bar ? 18 : 25) / w).toFixed(3)};--py:${(1 + (bar ? 18 : 25) / Math.max(1, h)).toFixed(3)}`;
+    }
     // Every few seconds a band of light passes over the bars only (clipped to them, so grid and target lines stay still)
-    const s = (Motion.flow % 5) / 1.4, a = chart.chartArea;
-    if (el.width && s < 1) {
+    const s = chart.$sweep, a = chart.chartArea;
+    if (bar && s != null) {
       const x = a.left + (a.right - a.left) * (s * 1.3 - .15), g = ctx.createLinearGradient(x - 36, 0, x + 36, 0);
       g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.4)'); g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.save(); ctx.beginPath(); els.forEach(b => { if (b.width && !b.skip) ctx.roundRect(b.x - b.width / 2, Math.min(b.y, b.base), b.width, Math.abs(b.base - b.y), 6); }); ctx.clip(); ctx.fillStyle = g; ctx.fillRect(x - 36, a.top, 72, a.bottom - a.top); ctx.restore();
@@ -2727,6 +2737,8 @@ function renderCharts() {
   Chart.defaults.color = C.muted;
   Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
   Chart.defaults.font.size = 11;
+  Chart.defaults.devicePixelRatio = Math.min(2, devicePixelRatio || 1);           // sharp enough on an iPhone, and less than half the pixels
+  if (matchMedia('(pointer: coarse)').matches) Chart.defaults.events = ['touchstart', 'click'];   // scrolling across a chart must not redraw it on every move
 
   const t = targets(), dates = ns.map(n => n.date), labels = dates.map(fmtDateShort);
   const xScale = { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 10 } };
@@ -2906,12 +2918,12 @@ function tickWindDown() {
     hint = possible > 0 ? `Lights out now for about ${fmtDur(possible)} of sleep.` : 'Almost morning.';
     frac = (now - bed) / (wake - bed);
   }
-  $('#wd-label').textContent = label;
+  setText($('#wd-label'), label);
   Motion.roll($('#wd-count'), count);
   $('#wd-count').style.color = phase === 0 ? '#F8FAFC' : color;
-  $('#wd-hint').textContent = hint;
-  $('#wd-bar').style.width = clamp(frac * 100, 0, 100) + '%';
-  $('#wd-bar').style.background = color;
+  setText($('#wd-hint'), hint);
+  const width = clamp(frac * 100, 0, 100).toFixed(1) + '%', bar = $('#wd-bar');
+  if (bar.dataset.w !== width + color) { bar.dataset.w = width + color; bar.style.width = width; bar.style.background = color; }   // not every second: its transition would never rest
 
   const steps = [['Dim lights, screens away', dim, now >= dim], ['In bed', bed, now >= bed], [`Wake up · ${fmtDur(goalNow()).replace(' 00m', '')} asleep`, wake, false]];
   const html = steps.map(([name, at, done], i) => {
@@ -2932,7 +2944,8 @@ const Motion = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const known = new WeakSet(), counting = new WeakSet(), visibleCharts = new Set(), onScreen = new Set();
   const touch = navigator.maxTouchPoints > 0 || matchMedia('(hover: none)').matches;
-  const M = { flow: 0, shower: () => {} };
+  const M = { shower: () => {} };
+  let still = false, moving = false;                                              // a dialog is open · the page is being scrolled
   let io = null, nearIO = null, rowIO = null, tint = () => {};
 
   /** Count every number inside [data-count] up from 0. Clock times such as 23:00 are left alone. */
@@ -2991,7 +3004,7 @@ const Motion = (() => {
       return;
     }
     [...text].forEach((ch, i) => { if (old[i] === ch) return; const s = el.children[i]; s.textContent = ch === ' ' ? '\u00a0' : ch;
-      s.classList.remove('rd-in'); void s.offsetWidth; s.classList.add('rd-in'); });
+      if (!el.closest('.off')) s.animate([{ transform: 'translateY(-.42em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.34,1.4,.64,1)' }); });
   };
 
   /** Slide each range switch's highlight to the chosen button. */
@@ -3001,7 +3014,9 @@ const Motion = (() => {
   /** Keep the sky visible above the full-page night screen and morning reveal (dimmed there). */
   const overlay = () => (!$('#reveal').classList.contains('hidden') ? 46 : !$('#night-screen').classList.contains('hidden') ? 41 : 0);
   M.layer = () => { const z = overlay(), cv = $('#sky'); cv.style.zIndex = z; cv.style.opacity = z ? .5 : 1;
-    document.body.classList.toggle('covered', !!z); };
+    document.body.classList.toggle('covered', still || !!z); };
+  /** While a dialog is open everything behind it stands still. */
+  M.pause = on => { still = on; document.body.classList.toggle('covered', on || !!overlay()); };
 
   /** Sparks that fly out from a point on the screen. */
   M.sparks = (x, y, hex, n = 16) => { if (calm) return;
@@ -3032,18 +3047,13 @@ const Motion = (() => {
         moon.animate([{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(200deg) scale(1.25)', offset: .5 }, { transform: 'rotate(360deg) scale(1)' }], { duration: 1000, easing: 'cubic-bezier(.4,0,.2,1)' });
       }
     });
-    // On the phone: a card yields under the finger, and button icons turn when tapped (there is no hover there)
-    let held = null; const release = () => { const c = held; held = null; if (c) setTimeout(() => { if (c !== held) c.classList.remove('press'); }, 140); };
+    // On the phone button icons turn when tapped (there is no hover there)
     document.addEventListener('touchstart', () => {}, { passive: true });         // lets :active styles work in iPhone Safari
     document.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' || !e.target.closest) return;
-      const c = e.target.closest('.card.fade-up'), b = e.target.closest('.btn'), svg = b && b.querySelector('svg');
+      const b = e.target.closest('.btn'), svg = b && b.querySelector('svg');
       if (svg) svg.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${b.id === 'btn-import' ? 0 : 180}deg) translateY(${b.id === 'btn-import' ? -5 : 0}px)` }, { transform: `rotate(${b.id === 'btn-import' ? 0 : 360}deg)` }], { duration: 700, easing: 'cubic-bezier(.3,0,.2,1)' });
-      if (!c || b) return;
-      const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px');
-      c.classList.add('press'); held = c;
     }, { passive: true });
-    ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, release, { passive: true }));
   }
 
   /** The app name lands letter by letter (at start and when the moon is tapped). */
@@ -3055,7 +3065,7 @@ const Motion = (() => {
     let W = 0, H = 0, stars = [], shoots = [], nextShoot = 2500, vel = 0, lastY = scrollY, lean = 0, mx = 0, my = 0, px = 0, py = 0, last = 0, rgb = '99,102,241';
     tint = () => { rgb = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim().split(/\s+/).join(',') || rgb; };
     const size = () => {
-      const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight, newW = w !== W;
+      const dpr = Math.min(touch ? 1.5 : 2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight, newW = w !== W;
       if (!newW && h === H) return;                                      // Safari's bar sliding away also fires resize; redrawing then would flicker
       W = w; H = h; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (newW) stars = [...Array(clamp(Math.round(W * H / 8000), 60, 190))].map(() => ({ x: Math.random(), y: Math.random(), z: .25 + Math.random() * .75, p: Math.random() * 6.3, s: .5 + Math.random() * 1.4, c: Math.random() < .3 }));
@@ -3066,15 +3076,17 @@ const Motion = (() => {
     M.shower = n => { const t0 = performance.now(); for (let i = 0; i < n; i++) shoots.push({ x: W * (Math.random() * .8 - .1), y: H * Math.random() * .45, t: t0 + i * 130, a: .4 + Math.random() * .35 }); };
     /** Cards on screen lean with the speed of the scroll and straighten when it stops (touch only; a mouse has its own tilt). */
     const leanCards = () => {
-      const want = Math.abs(vel) < .4 ? 0 : clamp(vel * .2, -7, 7); if (want === lean || (want && Math.abs(want - lean) < .35)) return; lean = want;
+      // Only a real scroll leans the cards (a resting or barely moving finger doesn't). Written straight to `transform`: that moves
+      // finished layers, while a CSS variable would make the browser restyle everything inside the card on every frame.
+      const over = Math.abs(vel) - 4, want = over <= 0 ? 0 : Math.sign(vel) * Math.min(7, over * .22); if (want === lean || (want && Math.abs(want - lean) < .04)) return; lean = want;
       onScreen.forEach(c => { if (!c.isConnected) { onScreen.delete(c); return; }
-        const max = Math.min(7, 2000 / Math.max(300, c.offsetHeight)); c.style.setProperty('--rx', clamp(want, -max, max).toFixed(2) + 'deg'); });
+        const max = c.leanMax || 3; c.style.transform = want ? `perspective(1100px) rotateX(${clamp(want, -max, max).toFixed(2)}deg)` : ''; });
     };
     const frame = now => {
       requestAnimationFrame(frame);
       const z = overlay();
-      const moving = Math.abs(vel) > .4 || scrollY !== lastY;
-      if (document.hidden || now - last < (z ? 60 : moving || shoots.length ? 12 : 32)) return;   // about 30 fps at rest, full speed while scrolling, half on the night screen
+      moving = Math.abs(vel) > .4 || scrollY !== lastY;
+      if (document.hidden || still || now - last < (z ? 60 : moving || shoots.length ? 12 : 32)) return;   // about 30 fps at rest, full speed while scrolling, half on the night screen
       const dt = clamp((now - last) / 16.7, .5, 6); last = now; const t = now / 1000;
       vel += (clamp((scrollY - lastY) / dt, -90, 90) - vel) * .28; if (Math.abs(vel) < .05) vel = 0; lastY = scrollY;
       if (touch) leanCards();
@@ -3104,16 +3116,21 @@ const Motion = (() => {
     requestAnimationFrame(frame);
   }
 
-  /** Redraw the charts that are on screen, so the newest night pulses and light passes over the bars. */
+  /** Every 5 seconds light passes over the bars on screen. The charts are only redrawn during that moment, and never while scrolling. */
   function chartLoop() {
     const seen = new IntersectionObserver(es => es.forEach(e => visibleCharts[e.isIntersecting ? 'add' : 'delete'](e.target)));
     $$('canvas[id^="chart-"]').forEach(c => seen.observe(c));
-    let last = 0;
-    const loop = now => { requestAnimationFrame(loop);
-      if (document.hidden || !visibleCharts.size || now - last < 40 || overlay()) return;
-      last = now; M.flow = now / 1000;
-      for (const k in charts) if (visibleCharts.has(charts[k].canvas)) charts[k].draw(); };
-    requestAnimationFrame(loop);
+    setInterval(() => {
+      if (document.hidden || still || moving || overlay()) return;
+      const list = Object.values(charts).filter(c => c.config.type === 'bar' && visibleCharts.has(c.canvas)); if (!list.length) return;
+      const t0 = performance.now(); let last = 0;
+      const step = now => {
+        const k = clamp((now - t0) / 1400, 0, 1), end = k >= 1 || still || moving;
+        if (!end && now - last < 30) return requestAnimationFrame(step);
+        last = now; list.forEach(c => { if (!c.ctx) return; c.$sweep = end ? null : k; c.draw(); });
+        if (!end) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }, 5000);
   }
 
   /** Cards lean towards the mouse; buttons ripple where they are pressed. */
@@ -3141,7 +3158,7 @@ const Motion = (() => {
     const ro = new ResizeObserver(M.segs); $$('.seg').forEach(s => ro.observe(s));
     if (calm) return;
     io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); play(e.target); }), { rootMargin: '0px 0px -7% 0px' });
-    nearIO = new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle('off', !e.isIntersecting); onScreen[e.isIntersecting ? 'add' : 'delete'](e.target); if (touch) e.target.style.setProperty('--rx', '0deg'); }), { rootMargin: '80px' });
+    nearIO = new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle('off', !e.isIntersecting); onScreen[e.isIntersecting ? 'add' : 'delete'](e.target); if (touch) { e.target.leanMax = Math.min(7, 2000 / Math.max(300, e.boundingClientRect.height)); e.target.style.transform = ''; } }), { rootMargin: '80px' });
     rowIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('far', e.intersectionRatio < .4)), { root: $('#log'), threshold: [0, .4, .8] });
     sky(); chartLoop(); pointer(); taps(); M.hello();
   };
@@ -3149,8 +3166,8 @@ const Motion = (() => {
 })();
 
 /* ───────────── 9. Modals, forms & events ───────────── */
-function openModal(id) { $('#' + id).classList.add('open'); }
-function closeModals() { $$('.modal.open').forEach(m => m.classList.remove('open')); }
+function openModal(id) { $('#' + id).classList.add('open'); Motion.pause(true); }
+function closeModals() { $$('.modal.open').forEach(m => m.classList.remove('open')); Motion.pause(false); }
 let toastTimer;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2800); }
 
