@@ -2942,7 +2942,7 @@ function tickWindDown() {
    system settings none of it runs and the page shows its final state straight away. */
 const Motion = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const known = new WeakSet(), counting = new WeakSet(), visibleCharts = new Set(), onScreen = new Set();
+  const known = new WeakSet(), counting = new WeakSet(), visibleCharts = new Set();
   const touch = navigator.maxTouchPoints > 0 || matchMedia('(hover: none)').matches;
   const M = { shower: () => {} };
   let still = false, moving = false;                                              // a dialog is open · the page is being scrolled
@@ -3062,7 +3062,7 @@ const Motion = (() => {
 
   function sky() {
     const cv = $('#sky'), g = cv.getContext('2d'); if (!g) return;
-    let W = 0, H = 0, stars = [], shoots = [], nextShoot = 2500, vel = 0, lastY = scrollY, lean = 0, mx = 0, my = 0, px = 0, py = 0, last = 0, rgb = '99,102,241';
+    let W = 0, H = 0, stars = [], shoots = [], nextShoot = 2500, vel = 0, lastY = scrollY, mx = 0, my = 0, px = 0, py = 0, last = 0, rgb = '99,102,241';
     tint = () => { rgb = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim().split(/\s+/).join(',') || rgb; };
     const size = () => {
       const dpr = Math.min(touch ? 1.5 : 2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight, newW = w !== W;
@@ -3074,14 +3074,6 @@ const Motion = (() => {
     addEventListener('pointermove', e => { mx = e.clientX / W - .5; my = e.clientY / H - .5; }, { passive: true });
     const wrap = (v, n) => ((v % n) + n) % n;
     M.shower = n => { const t0 = performance.now(); for (let i = 0; i < n; i++) shoots.push({ x: W * (Math.random() * .8 - .1), y: H * Math.random() * .45, t: t0 + i * 130, a: .4 + Math.random() * .35 }); };
-    /** Cards on screen lean with the speed of the scroll and straighten when it stops (touch only; a mouse has its own tilt). */
-    const leanCards = () => {
-      // Only a real scroll leans the cards (a resting or barely moving finger doesn't). Written straight to `transform`: that moves
-      // finished layers, while a CSS variable would make the browser restyle everything inside the card on every frame.
-      const over = Math.abs(vel) - 4, want = over <= 0 ? 0 : Math.sign(vel) * Math.min(7, over * .22); if (want === lean || (want && Math.abs(want - lean) < .04)) return; lean = want;
-      onScreen.forEach(c => { if (!c.isConnected) { onScreen.delete(c); return; }
-        const max = c.leanMax || 3; c.style.transform = want ? `perspective(1100px) rotateX(${clamp(want, -max, max).toFixed(2)}deg)` : ''; });
-    };
     const frame = now => {
       requestAnimationFrame(frame);
       const z = overlay();
@@ -3089,7 +3081,6 @@ const Motion = (() => {
       if (document.hidden || still || now - last < (z ? 60 : moving || shoots.length ? 12 : 32)) return;   // about 30 fps at rest, full speed while scrolling, half on the night screen
       const dt = clamp((now - last) / 16.7, .5, 6); last = now; const t = now / 1000;
       vel += (clamp((scrollY - lastY) / dt, -90, 90) - vel) * .28; if (Math.abs(vel) < .05) vel = 0; lastY = scrollY;
-      if (touch) leanCards();
       px += (mx - px) * .06; py += (my - py) * .06;
       g.clearRect(0, 0, W, H);
       for (const s of stars) {
@@ -3158,7 +3149,7 @@ const Motion = (() => {
     const ro = new ResizeObserver(M.segs); $$('.seg').forEach(s => ro.observe(s));
     if (calm) return;
     io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); play(e.target); }), { rootMargin: '0px 0px -7% 0px' });
-    nearIO = new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle('off', !e.isIntersecting); onScreen[e.isIntersecting ? 'add' : 'delete'](e.target); if (touch) { e.target.leanMax = Math.min(7, 2000 / Math.max(300, e.boundingClientRect.height)); e.target.style.transform = ''; } }), { rootMargin: '80px' });
+    nearIO = new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle('off', !e.isIntersecting); }), { rootMargin: '80px' });
     rowIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('far', e.intersectionRatio < .4)), { root: $('#log'), threshold: [0, .4, .8] });
     sky(); chartLoop(); pointer(); taps(); M.hello();
   };
